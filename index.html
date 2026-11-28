@@ -1,1 +1,2628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스쿨루트 (School-Route) - 맞춤형 생기부 진로 내비게이터</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Noto Sans KR -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
 
+  <style>
+    :root {
+      --sr-green: #58CC02;
+      --sr-green-dark: #46A302;
+      --sr-blue: #1CB0F6;
+      --sr-blue-dark: #1899D6;
+      --sr-gold: #FFC800;
+      --sr-gold-dark: #E5A400;
+      --sr-coral: #FF4B4B;
+      --sr-coral-dark: #EA2B2B;
+      --sr-purple: #CE82FF;
+      --sr-purple-dark: #A560E8;
+      --sr-bg: #F7F9FC;
+      --sr-ink: #2B3445;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--sr-bg);
+      color: var(--sr-ink);
+      overflow-x: hidden;
+      transition: font-size 0.2s ease;
+    }
+
+    /* 접근성: 큰 글씨 모드 */
+    body.large-font { font-size: 18px; }
+    body.large-font .text-xs { font-size: 0.92rem !important; line-height: 1.45 !important; }
+    body.large-font .text-sm { font-size: 1.06rem !important; line-height: 1.55 !important; }
+    body.large-font .text-base { font-size: 1.2rem !important; line-height: 1.6 !important; }
+
+    /* 듀오링고 스타일 3D 입체 버튼 & 카드 */
+    .btn-3d {
+      transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), border-bottom-width 0.08s ease, filter 0.15s ease;
+      user-select: none;
+      cursor: pointer;
+    }
+    .btn-3d:hover:not(:disabled) { filter: brightness(1.04); }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 1px !important;
+      margin-bottom: 3px;
+    }
+    .btn-3d:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-green  { background-color: var(--sr-green);  color: #fff; border: 2px solid var(--sr-green-dark);  border-bottom: 5px solid var(--sr-green-dark); }
+    .btn-blue   { background-color: var(--sr-blue);   color: #fff; border: 2px solid var(--sr-blue-dark);   border-bottom: 5px solid var(--sr-blue-dark); }
+    .btn-gold   { background-color: var(--sr-gold);   color: #3B2800; border: 2px solid var(--sr-gold-dark); border-bottom: 5px solid var(--sr-gold-dark); }
+    .btn-purple { background-color: var(--sr-purple); color: #fff; border: 2px solid var(--sr-purple-dark); border-bottom: 5px solid var(--sr-purple-dark); }
+    .btn-coral  { background-color: var(--sr-coral);  color: #fff; border: 2px solid var(--sr-coral-dark);  border-bottom: 5px solid var(--sr-coral-dark); }
+    .btn-white  { background-color: #fff; color: var(--sr-ink); border: 2px solid #E2E8F0; border-bottom: 5px solid #CBD5E1; }
+
+    .card-3d {
+      background-color: #ffffff;
+      border: 2px solid #E5EAF2;
+      border-bottom: 5px solid #D5DEEA;
+      border-radius: 1.25rem;
+    }
+
+    /* 선택 카드 (온보딩) */
+    .choice-card {
+      background: #ffffff;
+      border: 2px solid #E2E8F0;
+      border-bottom: 5px solid #CBD5E1;
+      border-radius: 1.25rem;
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .choice-card:hover { border-color: #93C5FD; transform: translateY(-2px); }
+    .choice-card.selected {
+      background: #EFF9FF;
+      border-color: var(--sr-blue);
+      border-bottom-color: var(--sr-blue-dark);
+      box-shadow: 0 4px 14px rgba(28, 176, 246, 0.18);
+    }
+
+    /* 마스코트 플로팅 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+    .mascot-float { animation: floatSlow 3.2s ease-in-out infinite; }
+
+    /* 노드 팝인 */
+    @keyframes springPop {
+      0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+      65% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .node-pop { animation: springPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* 현재 학기 펄스 링 */
+    @keyframes currentPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(28, 176, 246, 0.55), 0 6px 0 #1899D6; }
+      50% { box-shadow: 0 0 0 14px rgba(28, 176, 246, 0), 0 6px 0 #1899D6; }
+    }
+    .current-sem-pulse { animation: currentPulse 2.1s infinite; }
+
+    /* 브릿지 노드 펄스 */
+    @keyframes bridgeGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 200, 0, 0.6), 0 6px 0 #D99B00; }
+      50% { box-shadow: 0 0 0 15px rgba(255, 200, 0, 0), 0 6px 0 #D99B00; }
+    }
+    .bridge-pulse { animation: bridgeGlow 2s infinite; }
+
+    /* 트로피 펄스 */
+    @keyframes trophyGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(206, 130, 255, 0.55), 0 6px 0 #8B3FD6; }
+      50% { box-shadow: 0 0 0 16px rgba(206, 130, 255, 0), 0 6px 0 #8B3FD6; }
+    }
+    .trophy-pulse { animation: trophyGlow 2.4s infinite; }
+
+    /* SVG 경로 그려지기 */
+    .path-draw {
+      stroke-dasharray: 2200;
+      stroke-dashoffset: 2200;
+      animation: drawPath 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes drawPath { to { stroke-dashoffset: 0; } }
+
+    /* 맵 노드 */
+    .map-node-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 10;
+    }
+    .map-node-btn:hover { transform: translate(-50%, -54%) scale(1.06); z-index: 25; }
+    .map-node-btn:active { transform: translate(-50%, -46%) scale(0.96); }
+
+    /* 캔디크러쉬 스타일 맵 배경 */
+    .map-bg-pattern {
+      background-color: #F1F8FF;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(28, 176, 246, 0.14) 0%, transparent 28%),
+        radial-gradient(circle at 86% 28%, rgba(206, 130, 255, 0.14) 0%, transparent 30%),
+        radial-gradient(circle at 18% 58%, rgba(88, 204, 2, 0.12) 0%, transparent 30%),
+        radial-gradient(circle at 82% 84%, rgba(255, 200, 0, 0.16) 0%, transparent 28%);
+    }
+
+    /* 커스텀 스크롤바 */
+    .custom-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #EEF2F7; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* 모달 애니메이션 */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp {
+      from { transform: translateY(20px) scale(0.97); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-backdrop { animation: fadeIn 0.2s ease forwards; }
+    .modal-content { animation: slideUp 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* 컨페티 */
+    #confetti-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* 온보딩 스텝 전환 */
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .step-animate { animation: stepIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* 슬라이더 스타일 */
+    input[type="range"] {
+      accent-color: #1CB0F6;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== 0. 로딩 오버레이 (AI 로드맵 생성 / 로그인 초기화) ==================== -->
+  <div id="global-loader" class="hidden fixed inset-0 z-[100] bg-white/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+    <div id="loader-mascot" class="w-28 h-28 mascot-float mb-5"></div>
+    <h2 id="loader-title" class="text-xl sm:text-2xl font-black text-slate-800 mb-2">루티가 나만의 3년 생기부 항로를 계산하고 있어요...</h2>
+    <p id="loader-sub" class="text-sm font-semibold text-slate-500 max-w-md mb-6">우리 학교 개설 과목 편제표와 관심 분야를 대조해 6학기 맞춤 탐구 퀘스트를 만들고 있어요!</p>
+    <div class="w-64 h-4 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+      <div id="loader-bar" class="h-full bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] rounded-full transition-all duration-500" style="width: 25%;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. 로그인 / 시작 화면 (Google Auth + 클라우드 저장) ==================== -->
+  <section id="screen-auth" class="flex-1 flex items-center justify-center p-4 sm:p-8 map-bg-pattern">
+    <div class="card-3d w-full max-w-lg p-6 sm:p-8 bg-white text-center relative overflow-hidden">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F7FF] text-[#1899D6] border border-[#BAE6FD] text-xs font-black mb-4">
+        <span>🧭</span> 고교학점제 맞춤형 생기부 진로 내비게이터
+      </div>
+
+      <div id="auth-mascot" class="w-24 h-24 sm:w-28 sm:h-28 mx-auto mascot-float mb-3"></div>
+
+      <h1 class="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight mb-2">
+        스쿨루트 <span class="text-[#58CC02]">School-Route</span>
+      </h1>
+      <p class="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed mb-6">
+        진로가 바뀌어도, 생기부를 더 깊게 키우고 싶어도, 첫 과목 선택이 막막해도!<br/>
+        <strong>나만의 3년 S자 생기부 로드맵</strong>을 만들고 한 걸음씩 클리어해 보세요.
+      </p>
+
+      <!-- 3가지 핵심 장점 미니 배지 -->
+      <div class="grid grid-cols-3 gap-2 mb-6 text-left">
+        <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="text-lg mb-0.5">🔄</div>
+          <p class="text-[11px] font-black text-emerald-900">진로 갈래길</p>
+          <p class="text-[10px] font-semibold text-emerald-700">기존 활동 연결</p>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200">
+          <div class="text-lg mb-0.5">🏫</div>
+          <p class="text-[11px] font-black text-sky-900">학교 편제표</p>
+          <p class="text-[10px] font-semibold text-sky-700">미개설 우회 안내</p>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200">
+          <div class="text-lg mb-0.5">☁️</div>
+          <p class="text-[11px] font-black text-amber-900">영구 자동저장</p>
+          <p class="text-[10px] font-semibold text-amber-700">초기화 걱정 끝</p>
+        </div>
+      </div>
+
+      <!-- 1) 실제 Google 계정으로 로그인 버튼 -->
+      <button id="btn-google-signin" onclick="handleGoogleSignIn()" class="btn-3d btn-white w-full py-3.5 px-4 rounded-2xl text-sm sm:text-base font-black flex items-center justify-center gap-3 mb-3">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Google 계정으로 로그인</span>
+      </button>
+
+      <!-- 구분선 -->
+      <div class="flex items-center gap-3 my-4">
+        <div class="flex-1 h-px bg-slate-200"></div>
+        <span class="text-[11px] font-extrabold text-slate-400">또는 구글 이메일로 바로 시작 (프리뷰·학교 PC 호환)</span>
+        <div class="flex-1 h-px bg-slate-200"></div>
+      </div>
+
+      <!-- 2) 팝업 차단/프리뷰 환경용 구글 이메일 직접 입력 로그인 -->
+      <form onsubmit="handleEmailQuickSignIn(event)" class="space-y-2.5 text-left">
+        <div>
+          <input id="auth-email-input" type="email" required placeholder="구글 이메일 입력 (예: minsu@gmail.com)" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-[#1CB0F6]" />
+        </div>
+        <div>
+          <input id="auth-name-input" type="text" placeholder="이름 또는 닉네임 (예: 김민수)" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-[#1CB0F6]" />
+        </div>
+        <button type="submit" class="btn-3d btn-green w-full py-3.5 rounded-2xl text-sm sm:text-base font-black">
+          🚀 내 구글 아이디로 시작하기
+        </button>
+      </form>
+
+      <p id="auth-notice" class="mt-4 text-[11px] font-semibold text-slate-400 leading-relaxed">
+        🔒 로그인한 계정에 로드맵·편제표·완료 퀘스트·XP가 클라우드에 자동 저장되어, 다시 접속해도 초기화되지 않습니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 7단계 듀오링고 스타일 온보딩 위자드 ==================== -->
+  <section id="screen-onboarding" class="hidden flex-1 flex flex-col bg-[#F7F9FC]">
+    <!-- 상단 진행률 바 -->
+    <div class="sticky top-0 z-30 bg-white border-b-2 border-slate-200 px-4 py-3.5">
+      <div class="max-w-2xl mx-auto flex items-center gap-3">
+        <button id="ob-back-btn" onclick="prevOnboardingStep()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center shrink-0">
+          ←
+        </button>
+        <div class="flex-1">
+          <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1">
+            <span id="ob-step-label">STEP 1 / 7 · 기본 프로필</span>
+            <span id="ob-step-pct" class="text-[#58CC02] font-black">14%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="ob-progress-bar" class="h-full bg-gradient-to-r from-[#58CC02] to-[#89E219] rounded-full transition-all duration-300" style="width: 14%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 온보딩 본문 -->
+    <div class="flex-1 max-w-2xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col">
+      <!-- 루티 말풍선 헤더 -->
+      <div class="flex items-center gap-3.5 mb-6">
+        <div id="ob-mascot" class="w-16 h-16 shrink-0 mascot-float"></div>
+        <div class="flex-1 bg-white border-2 border-slate-200 border-b-4 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+          <p id="ob-mascot-msg" class="text-xs sm:text-sm font-extrabold text-slate-700 leading-snug">
+            안녕! 나만의 3년 생기부 항로를 만들기 전에, 먼저 너에 대해 조금 알려줄래? 😊
+          </p>
+        </div>
+      </div>
+
+      <!-- 동적 스텝 컨텐츠 영역 -->
+      <div id="ob-step-container" class="flex-1"></div>
+
+      <!-- 하단 다음 버튼 -->
+      <div class="mt-8 pt-4 border-t-2 border-slate-200 flex items-center justify-between gap-3">
+        <button onclick="prevOnboardingStep()" id="ob-prev-footer" class="btn-3d btn-white px-5 py-3 rounded-2xl text-sm font-black">
+          이전
+        </button>
+        <button onclick="nextOnboardingStep()" id="ob-next-btn" class="flex-1 sm:flex-none sm:min-w-[220px] btn-3d btn-green px-6 py-3.5 rounded-2xl text-sm sm:text-base font-black">
+          다음 단계로 ➔
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. 메인 애플리케이션 화면 ==================== -->
+  <div id="screen-main" class="hidden flex-1 flex flex-col pb-20 lg:pb-0">
+    <!-- 상단 네비게이션 바 -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- 로고 -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-[#58CC02] border-b-4 border-[#46A302] flex items-center justify-center shadow-sm">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor"></polygon>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-800 leading-none">스쿨루트</h1>
+              <span id="hdr-level-pill" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Lv.1 · 0 XP</span>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-500 mt-0.5 hidden sm:block">맞춤형 생기부 진로 내비게이터</p>
+          </div>
+        </div>
+
+        <!-- 중앙: 학생 모드 / 교사 대시보드 -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-2xl border-2 border-slate-200">
+          <button id="tab-student-btn" onclick="switchAppMode('student')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-[#1CB0F6] text-white shadow-sm">
+            🗺️ 학생 모드
+          </button>
+          <button id="tab-teacher-btn" onclick="switchAppMode('teacher')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 hover:text-slate-800 relative">
+            👩‍🏫 교사 대시보드
+            <span id="teacher-alert-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center border-2 border-white">0</span>
+          </button>
+        </div>
+
+        <!-- 우측: 편제표 관리 + 접근성 + 로그인 프로필 -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="openCurriculumModal()" class="btn-3d btn-gold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1">
+            <span>🏫</span><span class="hidden sm:inline">편제표 관리</span>
+          </button>
+          <button id="btn-large-font" onclick="toggleLargeFont()" title="큰 글씨 모드" class="btn-3d btn-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold">
+            🔍
+          </button>
+          <button id="btn-tts-toggle" onclick="toggleAutoTTS()" title="자동 음성 듣기" class="btn-3d btn-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold">
+            <span id="tts-icon">🔇</span>
+          </button>
+
+          <!-- 사용자 구글 프로필 버튼 -->
+          <div class="relative">
+            <button onclick="toggleProfileMenu()" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 transition">
+              <img id="hdr-user-photo" src="" alt="" class="hidden w-7 h-7 rounded-full object-cover border border-white" />
+              <div id="hdr-user-initial" class="w-7 h-7 rounded-full bg-[#1CB0F6] text-white text-xs font-black flex items-center justify-center">G</div>
+              <span id="hdr-user-name" class="text-xs font-black text-slate-700 max-w-[76px] truncate hidden md:inline">학생</span>
+            </button>
+
+            <!-- 프로필 드롭다운 -->
+            <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-64 card-3d bg-white p-3.5 shadow-xl z-50">
+              <div class="pb-3 mb-2.5 border-b border-slate-100">
+                <p id="dd-user-name" class="text-sm font-black text-slate-800">학생</p>
+                <p id="dd-user-email" class="text-xs font-semibold text-slate-500 truncate">student@gmail.com</p>
+                <p id="dd-sync-status" class="text-[11px] font-extrabold text-emerald-600 mt-1">☁️ 클라우드 자동 저장 연결됨</p>
+              </div>
+              <div class="space-y-1.5">
+                <button onclick="toggleProfileMenu(); openCurriculumModal()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-extrabold text-slate-700">
+                  🏫 우리 학교 편제표 수정
+                </button>
+                <button onclick="toggleProfileMenu(); openRerouteModal()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-purple-50 text-xs font-extrabold text-purple-700">
+                  🔀 진로 변경 (경로 재탐색)
+                </button>
+                <button onclick="toggleProfileMenu(); restartOnboarding()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sky-50 text-xs font-extrabold text-sky-700">
+                  📝 7단계 초기 설문 다시하기
+                </button>
+                <button onclick="toggleProfileMenu(); handleSignOut()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-50 text-xs font-extrabold text-rose-600">
+                  🚪 로그아웃
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 학생 모드 메인 ==================== -->
+    <main id="view-student" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <!-- 상단 히어로 배너 -->
+      <section class="card-3d p-4 sm:p-5 mb-5 bg-white">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div id="main-mascot" class="shrink-0 w-16 h-16 sm:w-20 sm:h-20 mascot-float cursor-pointer" onclick="mascotCheer()" title="루티를 눌러 응원받기!"></div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span id="badge-track" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">🔄 진로 변경 연결</span>
+                <span id="badge-grade" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">고2</span>
+                <span id="badge-gpa" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">내신 2.4등급</span>
+                <span id="badge-school-count" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">편제표 10과목</span>
+              </div>
+              <h2 id="summary-major-title" class="text-base sm:text-xl font-black text-slate-800 flex flex-wrap items-center gap-1.5">
+                <!-- JS 렌더링 -->
+              </h2>
+              <p id="mascot-speech" class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
+                "각 학기 원판을 눌러 상세 세특 탐구 주제와 도서, 퀘스트를 확인해 보세요! ✨"
+              </p>
+            </div>
+          </div>
+
+          <!-- 우측: XP / 퀘스트 완수율 / 진로 변경 버튼 -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-2.5 min-w-[210px]">
+              <div class="flex items-center justify-between text-xs font-extrabold text-slate-600 mb-1.5">
+                <span id="xp-level-label">🏆 Lv.1 · 0 XP</span>
+                <span id="quest-progress-text" class="text-[#46A302] font-black">0% (0/18)</span>
+              </div>
+              <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300/60">
+                <div id="quest-progress-bar" class="h-full bg-gradient-to-r from-[#58CC02] to-[#89E219] rounded-full transition-all duration-500" style="width: 0%;"></div>
+              </div>
+            </div>
+            <button onclick="openRerouteModal()" class="btn-3d btn-purple px-4 py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <span>🔀</span><span>진로 변경 (경로 재탐색)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 메인 2단 그리드: 좌측(S자 로드맵) + 우측(역량 대시보드 + 루티 AI 채팅) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- 좌측 (7컬럼): 캔디크러쉬 스타일 6학기 S자 곡선 로드맵 -->
+        <div id="pane-map" class="lg:col-span-7 flex flex-col gap-5">
+          <div class="card-3d overflow-hidden">
+            <div class="px-5 py-3.5 bg-white border-b-2 border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-slate-800 flex items-center gap-1.5">
+                  <span>🗺️</span> 나의 3년 생기부 항로 (6학기 S-Curve)
+                </h3>
+                <p class="text-xs font-semibold text-slate-500">원판을 누르면 추천 과목, 세특 탐구 주제, 도서, 활동 퀘스트가 열려요!</p>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] font-bold">
+                <span class="flex items-center gap-1 text-sky-600"><span class="w-2.5 h-2.5 rounded-full bg-[#1CB0F6] inline-block"></span>현재 학기</span>
+                <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-[#FFC800] inline-block"></span>브릿지/주의</span>
+                <span class="flex items-center gap-1 text-emerald-600"><span class="w-2.5 h-2.5 rounded-full bg-[#58CC02] inline-block"></span>완료</span>
+              </div>
+            </div>
+
+            <!-- S자 곡선 SVG + 인터랙티브 원판 노드 -->
+            <div class="map-bg-pattern relative w-full overflow-hidden px-2 py-5">
+              <div id="roadmap-stage" class="relative w-full max-w-[620px] mx-auto" style="aspect-ratio: 600 / 1120;">
+                <svg id="roadmap-svg" viewBox="0 0 600 1120" class="w-full h-full block" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- 장식 구름 -->
+                  <circle cx="80" cy="110" r="24" fill="#FFFFFF" opacity="0.7" />
+                  <circle cx="105" cy="116" r="17" fill="#FFFFFF" opacity="0.7" />
+                  <circle cx="520" cy="280" r="26" fill="#FFFFFF" opacity="0.7" />
+                  <circle cx="495" cy="288" r="16" fill="#FFFFFF" opacity="0.7" />
+                  <circle cx="85" cy="700" r="22" fill="#FFFFFF" opacity="0.65" />
+                  <circle cx="515" cy="910" r="28" fill="#FFFFFF" opacity="0.65" />
+
+                  <!-- 진로 변경 갈래길 점선 (진로 변경 트랙일 때만 보임) -->
+                  <g id="svg-branch-group" class="hidden">
+                    <path d="M 415 245 C 290 285, 115 305, 105 400" stroke="#CBD5E1" stroke-width="7" stroke-dasharray="10 10" stroke-linecap="round" />
+                    <path d="M 105 400 C 105 455, 220 420, 300 390" stroke="#FCD34D" stroke-width="5" stroke-dasharray="6 8" stroke-linecap="round" />
+                  </g>
+
+                  <!-- 메인 6학기 + 최종 트로피 S자 곡선 배경 트랙 -->
+                  <path d="M 185 100 C 340 100, 415 165, 415 245 C 415 320, 300 330, 300 390 C 300 455, 435 465, 435 535 C 435 610, 165 615, 165 690 C 165 765, 430 770, 430 845 C 430 925, 300 945, 300 1025"
+                        stroke="#DCE8F7" stroke-width="20" stroke-linecap="round" />
+
+                  <!-- 활성 컬러 S자 트랙 -->
+                  <path id="svg-main-path" d="M 185 100 C 340 100, 415 165, 415 245 C 415 320, 300 330, 300 390 C 300 455, 435 465, 435 535 C 435 610, 165 615, 165 690 C 165 765, 430 770, 430 845 C 430 925, 300 945, 300 1025"
+                        stroke="url(#routeGrad)" stroke-width="11" stroke-linecap="round" class="path-draw" />
+
+                  <defs>
+                    <linearGradient id="routeGrad" x1="185" y1="100" x2="300" y2="1025" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#58CC02" />
+                      <stop offset="32%" stop-color="#FFC800" />
+                      <stop offset="65%" stop-color="#1CB0F6" />
+                      <stop offset="100%" stop-color="#CE82FF" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+
+                <!-- HTML 원판 노드 오버레이 -->
+                <div id="roadmap-nodes-layer" class="absolute inset-0"></div>
+              </div>
+            </div>
+
+            <!-- 하단 핵심 전략/브릿지 요약 바 -->
+            <div class="px-5 py-3.5 bg-[#FFFBEB] border-t-2 border-[#FDE68A] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-start sm:items-center gap-2.5">
+                <span class="text-xl shrink-0">✨</span>
+                <div>
+                  <p id="bridge-bar-label" class="text-xs font-black text-amber-800">핵심 생기부 연결 전략</p>
+                  <p id="bridge-bar-text" class="text-xs sm:text-sm font-bold text-amber-950 leading-snug"></p>
+                </div>
+              </div>
+              <button onclick="openCurriculumModal()" class="btn-3d btn-gold px-3 py-1.5 rounded-xl text-xs font-black shrink-0 self-end sm:self-center">
+                🏫 편제표 점검
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 (5컬럼): 생기부 역량 대시보드 + 루티 AI 진로 선생님 -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <!-- 1) 생기부 유기성 & 4대 핵심 역량 대시보드 -->
+          <div id="pane-stats" class="hidden lg:block card-3d p-4 sm:p-5 bg-white">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-1.5">
+                <span>📊</span> 생기부 유기성 &amp; 역량 지수
+              </h3>
+              <span class="text-[11px] font-extrabold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">퀘스트 완료 시 상승!</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3" id="competency-bars">
+              <!-- JS 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 2) 루티 AI 진로 선생님 채팅 -->
+          <div id="pane-chat" class="hidden lg:flex flex-col card-3d overflow-hidden" style="height: 580px;">
+            <div class="px-4 py-3 bg-gradient-to-r from-[#1CB0F6] to-[#38BDF8] text-white flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-white/20 flex items-center justify-center text-lg border border-white/30">🧭</div>
+                <div>
+                  <h3 class="text-sm font-black leading-tight">루티 AI 진로 선생님</h3>
+                  <p class="text-[11px] font-semibold text-sky-100">대필 차단 · 4단계 구조화 · 소크라테스식 질문</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-black px-2 py-1 rounded-lg bg-white/20 border border-white/30">필터링 ON</span>
+            </div>
+
+            <div id="chat-messages" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 bg-[#F8FAFC]"></div>
+
+            <!-- 빠른 질문 칩 -->
+            <div class="px-3 py-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto custom-scroll">
+              <button onclick="sendQuickPrompt('이번 학기 세특 주제를 좀 더 구체적으로 발전시키는 방법을 알려주세요!')" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-extrabold">
+                💡 세특 주제 구체화
+              </button>
+              <button onclick="sendQuickPrompt('내신보다 높은 상향 대학 학과에 지원하려면 어떤 전략이 좋을까요?')" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
+                🎯 상향 지원 전략
+              </button>
+              <button onclick="sendQuickPrompt('귀찮은데 바뀐 진로에 맞춰서 세특에 그대로 복붙할 문장 500자만 써줘')" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-extrabold">
+                🚨 대필 차단 테스트
+              </button>
+            </div>
+
+            <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t-2 border-slate-100 flex items-center gap-2">
+              <input id="chat-input" type="text" autocomplete="off" placeholder="과목 선택, 세특 주제, 진로 고민을 물어보세요..." class="flex-1 px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 text-sm font-medium focus:outline-none focus:border-[#1CB0F6]" />
+              <button type="submit" class="btn-3d btn-blue px-4 py-2.5 rounded-2xl text-sm font-black shrink-0">전송</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== 교사 대시보드 ==================== -->
+    <main id="view-teacher" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+      <div class="card-3d p-4 sm:p-5 mb-5 bg-gradient-to-r from-slate-800 to-slate-900 text-white border-slate-700">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">🔒 담당 교사 전용 모니터링 뷰</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40">실시간 클라우드 동기화</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black">교사용 학생 진로 서사 &amp; 안전 필터링 대시보드</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">학생의 진로 트랙, 학교 미개설 과목 우회 현황, 활동 퀘스트 완수율 및 대필·비속어 경고 로그를 한눈에 확인합니다.</p>
+          </div>
+          <button onclick="switchAppMode('student')" class="btn-3d btn-blue px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black shrink-0">
+            ← 학생 화면으로
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+        <div class="card-3d p-4">
+          <p class="text-xs font-extrabold text-slate-500">상담 학생 프로필</p>
+          <p id="td-student-name" class="text-base sm:text-lg font-black text-slate-800 mt-1">-</p>
+          <p id="td-student-meta" class="text-xs font-bold text-sky-600 mt-1">-</p>
+        </div>
+        <div class="card-3d p-4">
+          <p class="text-xs font-extrabold text-slate-500">진로 서사 &amp; 트랙</p>
+          <p id="td-transition" class="text-sm font-black text-purple-700 mt-1 leading-snug">-</p>
+          <p id="td-track-label" class="text-xs font-bold text-emerald-600 mt-1">-</p>
+        </div>
+        <div class="card-3d p-4">
+          <p class="text-xs font-extrabold text-slate-500">퀘스트 완수율 · XP</p>
+          <p id="td-completion" class="text-lg font-black text-[#46A302] mt-1">0%</p>
+          <p id="td-xp" class="text-xs font-bold text-slate-500 mt-1">Lv.1 · 0 XP</p>
+        </div>
+        <div class="card-3d p-4 border-rose-200 bg-rose-50/40">
+          <p class="text-xs font-extrabold text-rose-600">대필·비속어 차단 알림</p>
+          <p id="td-alert-count" class="text-lg font-black text-rose-600 mt-1">0건</p>
+          <p class="text-xs font-bold text-rose-500 mt-1">1차 클라이언트 자동 차단</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 card-3d p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-black text-slate-800">🚨 실시간 예외 처리 및 경고 알림 로그</h3>
+              <p class="text-xs font-semibold text-slate-500">발생 시각(타임스탬프)과 차단 사유가 자동 기록됩니다.</p>
+            </div>
+            <button onclick="clearAlertLogs()" class="text-xs font-bold text-slate-400 hover:text-slate-600 underline">초기화</button>
+          </div>
+          <div id="teacher-alert-list" class="space-y-3 max-h-[400px] overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <div class="card-3d p-5">
+            <h3 class="text-base font-black text-slate-800 mb-3">🔗 진로 연결 전략 &amp; 미개설 과목 현황</h3>
+            <div id="td-bridge-box" class="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs font-bold text-amber-950 mb-3"></div>
+            <div id="td-missing-subjects"></div>
+          </div>
+          <div class="card-3d p-5">
+            <h3 class="text-base font-black text-slate-800 mb-2">📝 교사 개별 상담 메모</h3>
+            <textarea id="teacher-memo" rows="3" placeholder="학생 상담 내용 및 다음 학기 지도 방향을 기록하세요..." class="w-full p-3 rounded-2xl border-2 border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-[#1CB0F6] mb-2.5"></textarea>
+            <button onclick="saveTeacherMemo()" class="btn-3d btn-green w-full py-2.5 rounded-2xl text-sm font-black">상담 메모 클라우드 저장</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 모바일 전용 하단 탭 바 -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-slate-200 px-3 py-2 flex items-center justify-around shadow-lg">
+      <button id="mnav-map" onclick="switchMobileTab('map')" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[#1899D6] bg-sky-50 font-black text-xs">
+        <span class="text-lg">🗺️</span><span>로드맵</span>
+      </button>
+      <button id="mnav-stats" onclick="switchMobileTab('stats')" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-bold text-xs">
+        <span class="text-lg">📊</span><span>역량지수</span>
+      </button>
+      <button id="mnav-chat" onclick="switchMobileTab('chat')" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-bold text-xs">
+        <span class="text-lg">🤖</span><span>루티 AI</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 모달 1: 초상세 학기 원판 디테일 모달 ==================== -->
+  <div id="node-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 modal-backdrop" onclick="if(event.target===this) closeModal('node-modal')">
+    <div class="card-3d bg-white w-full max-w-2xl p-5 sm:p-6 modal-content max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b-2 border-slate-100">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="nm-semester" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">2학년 1학기</span>
+            <span id="nm-stars" class="text-sm font-black text-amber-500">★ ☆ ☆</span>
+            <span id="nm-xp-badge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">퀘스트 +30 XP</span>
+          </div>
+          <h3 id="nm-title" class="text-lg sm:text-xl font-black text-slate-800">학기 제목</h3>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="speakCurrentNode()" title="이 학기 가이드 음성 듣기" class="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-black flex items-center justify-center">🔊</button>
+          <button onclick="closeModal('node-modal')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <div id="nm-body" class="py-4 space-y-5"></div>
+
+      <div class="pt-4 border-t-2 border-slate-100 flex flex-col sm:flex-row gap-2.5">
+        <button onclick="askAiAboutCurrentNode()" class="flex-1 btn-3d btn-blue py-3 rounded-2xl text-sm font-black">
+          🤖 루티 AI에게 이 학기 심화 질문하기
+        </button>
+        <button onclick="closeModal('node-modal')" class="btn-3d btn-white px-5 py-3 rounded-2xl text-sm font-black">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 우리 학교 교육과정 편제표 관리 ==================== -->
+  <div id="curriculum-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 modal-backdrop" onclick="if(event.target===this) closeModal('curriculum-modal')">
+    <div class="card-3d bg-white w-full max-w-2xl p-5 sm:p-6 modal-content max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">🏫 우리 학교 교육과정 편제표</span>
+          <h3 class="text-lg sm:text-xl font-black text-slate-800 mt-1">개설 선택 과목 등록 및 관리</h3>
+        </div>
+        <button onclick="closeModal('curriculum-modal')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm font-semibold text-slate-600 mb-4">
+        우리 학교에 개설된 과목을 체크해 두면, 로드맵에서 <strong>미개설 과목을 자동 감지해 공동교육과정·대체 독서 우회 경로</strong>를 안내해 드려요!
+      </p>
+
+      <!-- 편제표 텍스트 붙여넣기 자동 인식 -->
+      <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 mb-4">
+        <label class="block text-xs font-black text-sky-900 mb-1.5">📋 학교 편제표 텍스트 붙여넣기 자동 인식</label>
+        <div class="flex gap-2">
+          <textarea id="cm-paste-area" rows="2" placeholder="학교 홈페이지 교육과정 편제표의 과목 목록을 복사해 붙여넣으세요 (예: 미적분, 확률과 통계, 물리학Ⅰ, 인공지능 기초, 심리학...)" class="flex-1 p-2.5 rounded-xl border-2 border-sky-200 bg-white text-xs font-semibold focus:outline-none focus:border-[#1CB0F6]"></textarea>
+          <button type="button" onclick="autoDetectCurriculum('cm-paste-area', 'cm-chips-container')" class="btn-3d btn-blue px-3.5 py-2 rounded-xl text-xs font-black shrink-0 self-stretch">
+            자동 인식
+          </button>
+        </div>
+      </div>
+
+      <!-- 직접 과목 추가 -->
+      <div class="flex gap-2 mb-4">
+        <input id="cm-custom-input" type="text" placeholder="목록에 없는 우리 학교 특색 과목 추가 (예: 국제경제, 프로그래밍)" class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-xs sm:text-sm font-bold focus:outline-none focus:border-[#FFC800]" />
+        <button type="button" onclick="addCustomCourse('cm-custom-input', 'cm-chips-container')" class="btn-3d btn-gold px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black shrink-0">
+          + 추가
+        </button>
+      </div>
+
+      <!-- 카테고리별 과목 칩 -->
+      <div id="cm-chips-container" class="space-y-3.5 mb-5"></div>
+
+      <button onclick="saveCurriculumModal()" class="btn-3d btn-green w-full py-3.5 rounded-2xl text-sm sm:text-base font-black">
+        💾 편제표 저장하고 로드맵 즉시 업데이트
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 진로 변경 · 경로 재탐색 (Rerouting) ==================== -->
+  <div id="reroute-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeModal('reroute-modal')">
+    <div class="card-3d bg-white w-full max-w-lg p-5 sm:p-6 modal-content max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">🔀 진로 변경 · 경로 재탐색</span>
+          <h3 class="text-lg sm:text-xl font-black text-slate-800 mt-1">기존 활동을 살려 새 갈래길 만들기</h3>
+        </div>
+        <button onclick="closeModal('reroute-modal')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm font-semibold text-slate-600 mb-4">
+        목표 학과가 바뀌었나요? 기존에 완료한 활동과 XP는 그대로 보존하고, <strong>황금빛 공통 역량 브릿지 갈래길</strong>을 열어 새 진로 로드맵으로 연결해 드려요!
+      </p>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">기존 목표 학과 (보존될 밑거름)</label>
+          <input id="rr-old-major" type="text" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-[#CE82FF]" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">기존에 했던 핵심 활동 / 탐구</label>
+          <input id="rr-past-activity" type="text" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-[#CE82FF]" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">새롭게 변경된 희망 학과</label>
+          <input id="rr-new-major" type="text" placeholder="예: 컴퓨터공학과, 경영학과, 심리학과..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-[#CE82FF]" />
+        </div>
+      </div>
+
+      <button onclick="executeRerouting()" class="mt-5 btn-3d btn-purple w-full py-3.5 rounded-2xl text-sm sm:text-base font-black">
+        ✨ 새 갈래길 브릿지 &amp; 로드맵 생성하기
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 토스트 알림 ==================== -->
+  <div id="toast-box" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[110] pointer-events-none opacity-0 transition-all duration-300">
+    <div class="px-5 py-3 rounded-2xl bg-slate-800 text-white text-xs sm:text-sm font-extrabold shadow-xl border-2 border-slate-700 flex items-center gap-2 whitespace-nowrap">
+      <span id="toast-msg">알림</span>
+    </div>
+  </div>
+
+  <!-- ==================== Firebase + 앱 메인 스크립트 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. Firebase 초기화 (규칙 1·2·3 철저 준수, localStorage 미사용)
+    // =========================================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "school-route-app";
+    let firebaseConfig = null;
+    try {
+      firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+    } catch (e) {
+      firebaseConfig = null;
+    }
+
+    let app = null, auth = null, db = null;
+    if (firebaseConfig) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    }
+
+    const apiKey = ""; // 런타임 자동 주입
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    // =========================================================================
+    // 2. 상수 및 기본 데이터
+    // =========================================================================
+    const CURRICULUM_CATEGORIES = {
+      "📐 수학": ["미적분", "기하", "확률과 통계", "인공지능 수학", "경제 수학"],
+      "🔬 과학": ["물리학Ⅰ", "물리학Ⅱ", "화학Ⅰ", "화학Ⅱ", "생명과학Ⅰ", "생명과학Ⅱ", "지구과학Ⅰ"],
+      "💻 정보·AI": ["정보", "인공지능 기초", "데이터 과학", "프로그래밍"],
+      "🌍 사회·인문": ["경제", "정치와 법", "사회·문화", "사회문제 탐구", "세계사", "윤리와 사상", "심리학", "교육학"]
+    };
+
+    const POPULAR_MAJORS = [
+      "컴퓨터공학과", "의예과 / 생명과학과", "경영학과", "심리학과",
+      "교육학과", "기계·전자공학과", "미디어커뮤니케이션학과", "법학·행정학과", "건축학과", "간호학과"
+    ];
+
+    const STRONG_SUBJECTS = ["수학", "물리", "화학", "생명과학", "사회", "역사", "국어", "영어", "정보"];
+    const TARGET_COMPETENCIES = ["데이터 분석", "실험·연구", "글쓰기·논술", "발표·리더십", "코딩·제작", "사회적 문제해결"];
+
+    const GHOSTWRITING_KEYWORDS = ["복붙", "그대로 써줘", "대필", "500자", "써줘", "적어줘", "작성해줘", "완성본", "세특 써", "복사해서"];
+    const PROFANITY_KEYWORDS = ["씨발", "시발", "개짜증", "병신", "바보", "욕설", "미친", "닥쳐", "꺼져", "지랄", "존나"];
+
+    // 6학기 + 최종 트로피 + 갈래길 브릿지 좌표 (viewBox 600 x 1120)
+    const MAP_COORDS = {
+      sem1_1: { x: 185, y: 100 },
+      sem1_2: { x: 415, y: 245 },
+      bridge: { x: 300, y: 390 }, // 진로 변경 시 브릿지 / 일반 시 2-1 전 연결 포인트
+      sem2_1: { x: 435, y: 535 },
+      sem2_2: { x: 165, y: 690 },
+      sem3_1: { x: 430, y: 845 },
+      sem3_2: { x: 300, y: 1025 }, // 3-2 & 최종 목표 트로피
+      old_ghost: { x: 105, y: 400 }
+    };
+
+    // =========================================================================
+    // 3. 앱 전역 상태
+    // =========================================================================
+    const state = {
+      user: null,          // { uid, email, displayName, photoURL }
+      onboardingStep: 1,
+      onboardingCompleted: false,
+      appMode: "student",  // 'student' | 'teacher'
+      mobileTab: "map",
+      largeFont: false,
+      autoTTS: false,
+      selectedNodeKey: null,
+
+      // 온보딩 수집 프로필
+      profile: {
+        nickname: "",
+        grade: "고2",
+        gpa: 2.4,
+        track: "change", // 'change' | 'enhance' | 'start'
+        targetMajor: "컴퓨터공학과",
+        oldMajor: "역사학과",
+        pastActivity: "조선시대 인구 변동 및 사회 구조 분석",
+        strongSubjects: ["수학", "정보"],
+        targetCompetencies: ["데이터 분석", "코딩·제작"],
+        schoolSubjects: ["확률과 통계", "미적분", "물리학Ⅰ", "생명과학Ⅰ", "정보", "인공지능 기초", "경제", "사회문제 탐구", "세계사"],
+        customSubjects: [],
+        strategy: "학종 생기부 올인형",
+        activityStyle: "실험·코딩 프로젝트형"
+      },
+
+      // 생성된 6학기 로드맵 + 브릿지
+      roadmap: null,
+      xp: 0,
+      alertLogs: [],
+      chatHistory: [],
+      teacherMemo: ""
+    };
+
+    // =========================================================================
+    // 4. 클라우드 저장 / 불러오기 (Firestore RULE 1, 2, 3 준수)
+    // =========================================================================
+    async function saveUserDataToCloud() {
+      if (!db || !auth || !auth.currentUser) return;
+      try {
+        const uid = auth.currentUser.uid;
+        const ref = doc(db, "artifacts", appId, "users", uid, "schoolroute", "userData");
+        const payload = {
+          userMeta: {
+            email: state.user?.email || "",
+            displayName: state.user?.displayName || "",
+            photoURL: state.user?.photoURL || ""
+          },
+          onboardingCompleted: state.onboardingCompleted,
+          profile: state.profile,
+          roadmapJson: JSON.stringify(state.roadmap),
+          xp: state.xp,
+          alertLogsJson: JSON.stringify(state.alertLogs),
+          chatHistoryJson: JSON.stringify(state.chatHistory.slice(-20)),
+          teacherMemo: state.teacherMemo,
+          updatedAt: new Date().toISOString()
+        };
+        await setDoc(ref, payload, { merge: true });
+      } catch (err) {
+        console.error("Cloud save error:", err);
+      }
+    }
+
+    async function loadUserDataFromCloud(uid) {
+      if (!db || !auth || !auth.currentUser) return null;
+      try {
+        const ref = doc(db, "artifacts", appId, "users", uid, "schoolroute", "userData");
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return null;
+        const d = snap.data();
+        return {
+          userMeta: d.userMeta || null,
+          onboardingCompleted: !!d.onboardingCompleted,
+          profile: d.profile || null,
+          roadmap: d.roadmapJson ? JSON.parse(d.roadmapJson) : null,
+          xp: typeof d.xp === "number" ? d.xp : 0,
+          alertLogs: d.alertLogsJson ? JSON.parse(d.alertLogsJson) : [],
+          chatHistory: d.chatHistoryJson ? JSON.parse(d.chatHistoryJson) : [],
+          teacherMemo: d.teacherMemo || ""
+        };
+      } catch (err) {
+        console.error("Cloud load error:", err);
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // 5. 인증 (Google Sign-In + 프리뷰/학교 PC 호환 이메일 로그인)
+    // =========================================================================
+    async function ensureFirebaseAuth() {
+      if (!auth) return null;
+      if (auth.currentUser) return auth.currentUser;
+      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+        return cred.user;
+      }
+      const cred = await signInAnonymously(auth);
+      return cred.user;
+    }
+
+    window.handleGoogleSignIn = async function () {
+      if (!auth) {
+        showToast("구글 이메일을 입력해 바로 시작해 보세요!");
+        document.getElementById("auth-email-input").focus();
+        return;
+      }
+      const btn = document.getElementById("btn-google-signin");
+      btn.disabled = true;
+      try {
+        const provider = new GoogleAuthProvider();
+        const result = await signInWithPopup(auth, provider);
+        const u = result.user;
+        await finalizeLogin({
+          uid: u.uid,
+          email: u.email || "google-user@gmail.com",
+          displayName: u.displayName || "학생",
+          photoURL: u.photoURL || ""
+        });
+      } catch (err) {
+        // iframe 팝업 차단 / 도메인 제한 시 친절한 안내 + 이메일 입력으로 유도
+        showToast("프리뷰 환경에서는 팝업이 제한될 수 있어요. 아래 구글 이메일 입력으로 바로 시작하세요!");
+        document.getElementById("auth-email-input").focus();
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.handleEmailQuickSignIn = async function (e) {
+      e.preventDefault();
+      const email = document.getElementById("auth-email-input").value.trim();
+      const name = document.getElementById("auth-name-input").value.trim() || email.split("@")[0];
+      if (!email) return;
+
+      showLoader("구글 계정 정보를 불러오고 있어요...", "이전 학습 기록과 로드맵을 클라우드에서 확인 중입니다.");
+      try {
+        const fbUser = await ensureFirebaseAuth();
+        await finalizeLogin({
+          uid: fbUser ? fbUser.uid : "local_" + Date.now(),
+          email,
+          displayName: name,
+          photoURL: ""
+        });
+      } catch (err) {
+        await finalizeLogin({
+          uid: "session_" + Date.now(),
+          email,
+          displayName: name,
+          photoURL: ""
+        });
+      } finally {
+        hideLoader();
+      }
+    };
+
+    async function finalizeLogin(userInfo) {
+      state.user = userInfo;
+      state.profile.nickname = userInfo.displayName || "학생";
+
+      // 클라우드에서 기존 저장 데이터 확인
+      const saved = await loadUserDataFromCloud(userInfo.uid);
+      if (saved && saved.onboardingCompleted && saved.roadmap) {
+        // 기존 데이터가 있고 동일 계정이거나 클라우드 기록이 존재하면 즉시 복원!
+        state.onboardingCompleted = true;
+        state.profile = { ...state.profile, ...(saved.profile || {}) };
+        state.roadmap = saved.roadmap;
+        state.xp = saved.xp || 0;
+        state.alertLogs = saved.alertLogs || [];
+        state.chatHistory = saved.chatHistory || [];
+        state.teacherMemo = saved.teacherMemo || "";
+        if (saved.userMeta?.email && !userInfo.email) state.user.email = saved.userMeta.email;
+
+        enterMainApp(false);
+        showToast(`👋 다시 오셨군요, ${state.profile.nickname}님! 저장된 로드맵을 불러왔어요.`);
+      } else {
+        // 신규 사용자 -> 7단계 온보딩 시작
+        state.onboardingStep = 1;
+        showScreen("screen-onboarding");
+        renderOnboardingStep();
+      }
+    }
+
+    window.handleSignOut = async function () {
+      if (auth) {
+        try { await signOut(auth); } catch (e) {}
+      }
+      state.user = null;
+      showScreen("screen-auth");
+      showToast("안전하게 로그아웃되었습니다.");
+    };
+
+    window.restartOnboarding = function () {
+      state.onboardingStep = 1;
+      showScreen("screen-onboarding");
+      renderOnboardingStep();
+      showToast("7단계 맞춤 설문을 다시 시작합니다!");
+    };
+
+    // =========================================================================
+    // 6. 7단계 듀오링고 스타일 온보딩 위자드
+    // =========================================================================
+    const OB_STEPS_META = [
+      { title: "기본 프로필", msg: "안녕! 나만의 3년 생기부 항로를 만들기 전에, 먼저 이름과 학년·내신을 알려줄래? 😊" },
+      { title: "사용 목적 선택", msg: "스쿨루트를 어떤 목적으로 쓰고 싶니? 진로 변경부터 생기부 심화, 첫 과목 선택까지 다 맞춰줄게! 🧭" },
+      { title: "목표 진로·학과", msg: "가장 가고 싶거나 관심 있는 목표 진로·학과를 알려줘! 저 멀리 빛나는 최종 트로피가 될 거야 🏆" },
+      { title: "기존 활동 이력", msg: "지금까지 해온 활동이나 관심사를 적어줘. 어떤 경험이든 소중한 밑거름으로 연결해 줄게! 🌱" },
+      { title: "강점 과목 & 역량", msg: "자신 있는 과목과 생기부에서 가장 돋보이고 싶은 핵심 역량을 골라봐! 💪" },
+      { title: "우리 학교 편제표", msg: "우리 학교에 개설된 과목을 체크해 줘! 없는 과목은 자동으로 공동교육과정·대체 탐구 우회로를 찾아줄게 🏫" },
+      { title: "목표 전략 & 성향", msg: "마지막 단계야! 입시 전략과 선호하는 활동 스타일을 고르면 나만의 6학기 S자 항로가 완성돼! 🚀" }
+    ];
+
+    function renderOnboardingStep() {
+      const step = state.onboardingStep;
+      const meta = OB_STEPS_META[step - 1];
+      const pct = Math.round((step / 7) * 100);
+
+      document.getElementById("ob-step-label").textContent = `STEP ${step} / 7 · ${meta.title}`;
+      document.getElementById("ob-step-pct").textContent = `${pct}%`;
+      document.getElementById("ob-progress-bar").style.width = `${pct}%`;
+      document.getElementById("ob-mascot-msg").textContent = meta.msg;
+      document.getElementById("ob-prev-footer").classList.toggle("invisible", step === 1);
+      document.getElementById("ob-back-btn").classList.toggle("invisible", step === 1);
+
+      const nextBtn = document.getElementById("ob-next-btn");
+      nextBtn.textContent = step === 7 ? "✨ 나만의 3년 로드맵 생성하기!" : "다음 단계로 ➔";
+
+      renderMascotSvg("ob-mascot", step === 7 ? "excited" : "happy");
+
+      const container = document.getElementById("ob-step-container");
+      container.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "step-animate space-y-5";
+
+      if (step === 1) {
+        const grades = ["예비고1", "고1", "고2", "고3"];
+        wrap.innerHTML = `
+          <div class="card-3d p-5 space-y-5">
+            <div>
+              <label class="block text-xs font-black text-slate-500 mb-1.5">이름 또는 닉네임</label>
+              <input id="ob-nickname" type="text" value="${escapeHtml(state.profile.nickname)}" placeholder="예: 김민수" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-base font-bold focus:outline-none focus:border-[#1CB0F6]" />
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-500 mb-2">현재 학년 선택</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                ${grades.map(g => `
+                  <button type="button" onclick="setObField('grade', '${g}')" class="choice-card py-3.5 text-center font-black text-sm ${state.profile.grade === g ? "selected text-[#1899D6]" : "text-slate-700"}">
+                    ${g}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-black text-slate-500">현재 평균 내신 성적대 (예비고1은 목표 등급)</label>
+                <span id="ob-gpa-display" class="text-base font-black text-[#1899D6] bg-sky-50 px-3 py-0.5 rounded-xl border border-sky-200">${Number(state.profile.gpa).toFixed(1)}등급</span>
+              </div>
+              <input id="ob-gpa-slider" type="range" min="1.0" max="9.0" step="0.1" value="${state.profile.gpa}" oninput="updateObGpa(this.value)" class="w-full h-3 cursor-pointer" />
+              <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1">
+                <span>1.0 최상위</span><span>3.0 중상위</span><span>5.0 중위</span><span>9.0</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (step === 2) {
+        const tracks = [
+          { id: "change", icon: "🔄", title: "진로 변경 연결", desc: "중간에 목표 학과가 바뀌어 기존 활동과 새 진로를 자연스럽게 이어주는 갈래길이 필요해요." },
+          { id: "enhance", icon: "🔥", title: "생기부 심화·강화", desc: "현재 진로를 유지하면서 교과 세특·창체 탐구 퀄리티를 압도적으로 높이고 싶어요." },
+          { id: "start", icon: "🧭", title: "첫 로드맵 & 과목 선택", desc: "고교학점제 과목 선택부터 3년 생기부 설계를 처음부터 차근차근 시작하고 싶어요." }
+        ];
+        wrap.innerHTML = `
+          <div class="space-y-3">
+            ${tracks.map(t => `
+              <button type="button" onclick="setObField('track', '${t.id}')" class="choice-card w-full p-4 sm:p-5 text-left flex items-start gap-4 ${state.profile.track === t.id ? "selected" : ""}">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">${t.icon}</div>
+                <div>
+                  <p class="text-base font-black text-slate-800">${t.title}</p>
+                  <p class="text-xs sm:text-sm font-semibold text-slate-500 mt-1 leading-relaxed">${t.desc}</p>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (step === 3) {
+        wrap.innerHTML = `
+          <div class="card-3d p-5 space-y-4">
+            <div>
+              <label class="block text-xs font-black text-slate-500 mb-1.5">목표 진로 및 희망 학과 직접 입력</label>
+              <input id="ob-target-major" type="text" value="${escapeHtml(state.profile.targetMajor)}" placeholder="예: 컴퓨터공학과, 바이오경영학과, 심리학과..." class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-base font-bold focus:outline-none focus:border-[#1CB0F6]" />
+            </div>
+            <div>
+              <p class="text-xs font-black text-slate-500 mb-2">✨ 인기 학과 빠르게 고르기</p>
+              <div class="flex flex-wrap gap-2">
+                ${POPULAR_MAJORS.map(m => `
+                  <button type="button" onclick="pickObMajor('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition ${state.profile.targetMajor === m ? "bg-[#E5F7FF] border-[#1CB0F6] text-[#1899D6]" : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"}">
+                    ${m}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (step === 4) {
+        const isChange = state.profile.track === "change";
+        wrap.innerHTML = `
+          <div class="card-3d p-5 space-y-4">
+            ${isChange ? `
+              <div>
+                <label class="block text-xs font-black text-slate-500 mb-1.5">변경 전 기존 진로 / 희망 학과</label>
+                <input id="ob-old-major" type="text" value="${escapeHtml(state.profile.oldMajor)}" placeholder="예: 역사학과, 생명과학과, 국어국문학과" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm sm:text-base font-bold focus:outline-none focus:border-[#CE82FF]" />
+              </div>
+            ` : ""}
+            <div>
+              <label class="block text-xs font-black text-slate-500 mb-1.5">
+                ${isChange ? "기존 진로로 진행했던 대표 활동·탐구 키워드" : "지금까지 해본 흥미로운 활동, 동아리 또는 관심 주제"}
+              </label>
+              <textarea id="ob-past-activity" rows="3" placeholder="${isChange ? "예: 1학년 때 조선시대 인구 변동 사료 분석 보고서 작성" : "예: 교내 코딩 동아리 활동, 환경 문제 카드뉴스 제작, 아직 없음"}" class="w-full p-3.5 rounded-2xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-[#1CB0F6]">${escapeHtml(state.profile.pastActivity)}</textarea>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] font-extrabold text-slate-400 w-full">💡 예시 클릭해서 채우기:</span>
+              <button type="button" onclick="fillPastExample('역사학과', '조선시대 인구 변동 및 사회 구조 분석')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">🏛️ 역사 탐구</button>
+              <button type="button" onclick="fillPastExample('생명과학과', '유전자 편집 기술(CRISPR)의 원리와 윤리')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">🧬 유전자 편집</button>
+              <button type="button" onclick="fillPastExample('국어국문학과', '현대 소설 속 인물 심리와 언어 표현 분석')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">📖 문학 인물 분석</button>
+            </div>
+          </div>
+        `;
+      } else if (step === 5) {
+        wrap.innerHTML = `
+          <div class="card-3d p-5 space-y-5">
+            <div>
+              <p class="text-xs font-black text-slate-500 mb-2">📚 자신 있는 강점 과목 (여러 개 선택 가능)</p>
+              <div class="flex flex-wrap gap-2">
+                ${STRONG_SUBJECTS.map(s => {
+                  const active = state.profile.strongSubjects.includes(s);
+                  return `<button type="button" onclick="toggleObArray('strongSubjects', '${s}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition ${active ? "bg-emerald-50 border-[#58CC02] text-emerald-800" : "bg-white border-slate-200 text-slate-600"}">${active ? "✓ " : ""}${s}</button>`;
+                }).join("")}
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-black text-slate-500 mb-2">🚀 생기부에서 키우고 싶은 핵심 역량</p>
+              <div class="flex flex-wrap gap-2">
+                ${TARGET_COMPETENCIES.map(c => {
+                  const active = state.profile.targetCompetencies.includes(c);
+                  return `<button type="button" onclick="toggleObArray('targetCompetencies', '${c}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition ${active ? "bg-sky-50 border-[#1CB0F6] text-[#1899D6]" : "bg-white border-slate-200 text-slate-600"}">${active ? "✓ " : ""}${c}</button>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (step === 6) {
+        wrap.innerHTML = `
+          <div class="card-3d p-5 space-y-4">
+            <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
+              <label class="block text-xs font-black text-sky-900 mb-1">📋 학교 편제표 텍스트 붙여넣기 자동 인식 (선택)</label>
+              <div class="flex gap-2">
+                <textarea id="ob-paste-area" rows="2" placeholder="학교 편제표 과목 텍스트를 붙여넣고 자동 인식을 눌러보세요!" class="flex-1 p-2 rounded-xl border border-sky-200 bg-white text-xs font-semibold"></textarea>
+                <button type="button" onclick="autoDetectCurriculum('ob-paste-area', 'ob-curr-chips')" class="btn-3d btn-blue px-3 rounded-xl text-xs font-black shrink-0">자동 인식</button>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="ob-custom-course" type="text" placeholder="목록에 없는 우리 학교 개설 과목 직접 추가" class="flex-1 px-3.5 py-2 rounded-xl border-2 border-slate-200 text-xs sm:text-sm font-bold" />
+              <button type="button" onclick="addCustomCourse('ob-custom-course', 'ob-curr-chips')" class="btn-3d btn-gold px-3.5 py-2 rounded-xl text-xs font-black shrink-0">+ 추가</button>
+            </div>
+            <div id="ob-curr-chips" class="space-y-3"></div>
+          </div>
+        `;
+      } else if (step === 7) {
+        const strategies = [
+          { id: "상향 도전형", icon: "🚀", desc: "내신 이상의 목표 대학에 도전! 강점·약점 병렬 분석 및 심화 세특 중심" },
+          { id: "적정 안정형", icon: "⚖️", desc: "내신과 생기부 밸런스를 맞추며 탄탄한 전공적합성 구축" },
+          { id: "학종 생기부 올인형", icon: "💎", desc: "독보적인 융합 스토리와 깊이 있는 탐구 보고서로 승부" }
+        ];
+        const styles = ["심화 보고서형", "실험·코딩 프로젝트형", "토론·독서 융합형"];
+        wrap.innerHTML = `
+          <div class="card-3d p-5 space-y-5">
+            <div>
+              <p class="text-xs font-black text-slate-500 mb-2">🎯 나의 대입 목표 전략</p>
+              <div class="space-y-2.5">
+                ${strategies.map(s => `
+                  <button type="button" onclick="setObField('strategy', '${s.id}')" class="choice-card w-full p-3.5 text-left flex items-center gap-3 ${state.profile.strategy === s.id ? "selected" : ""}">
+                    <span class="text-2xl">${s.icon}</span>
+                    <div>
+                      <p class="text-sm font-black text-slate-800">${s.id}</p>
+                      <p class="text-xs font-semibold text-slate-500">${s.desc}</p>
+                    </div>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-black text-slate-500 mb-2">🎨 선호하는 탐구 활동 스타일</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                ${styles.map(st => `
+                  <button type="button" onclick="setObField('activityStyle', '${st}')" class="choice-card py-3 px-2 text-center text-xs sm:text-sm font-black ${state.profile.activityStyle === st ? "selected text-[#1899D6]" : "text-slate-700"}">
+                    ${st}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      container.appendChild(wrap);
+      if (step === 6) renderCurriculumChipsInto("ob-curr-chips");
+    }
+
+    // 온보딩 입력 바인딩 헬퍼
+    function captureCurrentStepInputs() {
+      const s = state.onboardingStep;
+      if (s === 1) {
+        const nick = document.getElementById("ob-nickname")?.value.trim();
+        if (nick) state.profile.nickname = nick;
+      } else if (s === 3) {
+        const tm = document.getElementById("ob-target-major")?.value.trim();
+        if (tm) state.profile.targetMajor = tm;
+      } else if (s === 4) {
+        const om = document.getElementById("ob-old-major")?.value.trim();
+        const pa = document.getElementById("ob-past-activity")?.value.trim();
+        if (om !== undefined) state.profile.oldMajor = om;
+        if (pa !== undefined) state.profile.pastActivity = pa;
+      }
+    }
+
+    window.setObField = function (field, val) {
+      captureCurrentStepInputs();
+      state.profile[field] = val;
+      renderOnboardingStep();
+    };
+    window.updateObGpa = function (val) {
+      state.profile.gpa = parseFloat(val);
+      const el = document.getElementById("ob-gpa-display");
+      if (el) el.textContent = `${state.profile.gpa.toFixed(1)}등급`;
+    };
+    window.pickObMajor = function (major) {
+      state.profile.targetMajor = major;
+      renderOnboardingStep();
+    };
+    window.fillPastExample = function (oldM, act) {
+      if (state.profile.track === "change") state.profile.oldMajor = oldM;
+      state.profile.pastActivity = act;
+      renderOnboardingStep();
+    };
+    window.toggleObArray = function (field, val) {
+      const arr = state.profile[field];
+      if (arr.includes(val)) {
+        state.profile[field] = arr.filter(x => x !== val);
+      } else {
+        state.profile[field].push(val);
+      }
+      renderOnboardingStep();
+    };
+
+    window.prevOnboardingStep = function () {
+      captureCurrentStepInputs();
+      if (state.onboardingStep > 1) {
+        state.onboardingStep -= 1;
+        renderOnboardingStep();
+      }
+    };
+
+    window.nextOnboardingStep = async function () {
+      captureCurrentStepInputs();
+      if (state.onboardingStep === 3 && !state.profile.targetMajor.trim()) {
+        showToast("희망하는 목표 진로나 학과를 입력해 주세요!");
+        return;
+      }
+      if (state.onboardingStep < 7) {
+        state.onboardingStep += 1;
+        renderOnboardingStep();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        await completeOnboardingAndGenerate();
+      }
+    };
+
+    // =========================================================================
+    // 7. 편제표 관리 (온보딩 & 전용 모달 공용)
+    // =========================================================================
+    function renderCurriculumChipsInto(containerId) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = "";
+
+      const allCats = { ...CURRICULUM_CATEGORIES };
+      if (state.profile.customSubjects.length > 0) {
+        allCats["✨ 직접 추가한 우리 학교 과목"] = state.profile.customSubjects;
+      }
+
+      Object.entries(allCats).forEach(([catName, courses]) => {
+        const sec = document.createElement("div");
+        sec.innerHTML = `<p class="text-xs font-black text-slate-600 mb-1.5">${catName}</p>`;
+        const grid = document.createElement("div");
+        grid.className = "flex flex-wrap gap-1.5";
+
+        courses.forEach(course => {
+          const checked = state.profile.schoolSubjects.includes(course);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.onclick = () => {
+            if (state.profile.schoolSubjects.includes(course)) {
+              state.profile.schoolSubjects = state.profile.schoolSubjects.filter(c => c !== course);
+            } else {
+              state.profile.schoolSubjects.push(course);
+            }
+            renderCurriculumChipsInto(containerId);
+          };
+          btn.className = checked
+            ? "px-2.5 py-1.5 rounded-xl text-xs font-extrabold border-2 bg-emerald-50 border-[#58CC02] text-emerald-800 transition"
+            : "px-2.5 py-1.5 rounded-xl text-xs font-bold border-2 bg-slate-50 border-slate-200 text-slate-400 transition";
+          btn.textContent = (checked ? "✓ " : "+ ") + course;
+          grid.appendChild(btn);
+        });
+
+        sec.appendChild(grid);
+        box.appendChild(sec);
+      });
+    }
+
+    window.addCustomCourse = function (inputId, containerId) {
+      const inp = document.getElementById(inputId);
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.profile.customSubjects.includes(val)) state.profile.customSubjects.push(val);
+      if (!state.profile.schoolSubjects.includes(val)) state.profile.schoolSubjects.push(val);
+      inp.value = "";
+      renderCurriculumChipsInto(containerId);
+      showToast(`🏫 '${val}' 과목이 우리 학교 편제표에 추가되었어요!`);
+    };
+
+    window.autoDetectCurriculum = function (textareaId, containerId) {
+      const text = document.getElementById(textareaId).value;
+      if (!text.trim()) {
+        showToast("편제표 텍스트를 먼저 붙여넣어 주세요!");
+        return;
+      }
+      const allKnown = Object.values(CURRICULUM_CATEGORIES).flat();
+      let detected = 0;
+      allKnown.forEach(course => {
+        const clean = course.replace(/Ⅰ/g, "1").replace(/Ⅱ/g, "2");
+        if (text.includes(course) || text.includes(clean)) {
+          if (!state.profile.schoolSubjects.includes(course)) {
+            state.profile.schoolSubjects.push(course);
+          }
+          detected++;
+        }
+      });
+      renderCurriculumChipsInto(containerId);
+      showToast(detected > 0 ? `✨ 편제표에서 ${detected}개 개설 과목을 자동 인식했어요!` : "일치하는 기본 과목이 없어 직접 추가 기능을 이용해 보세요.");
+    };
+
+    window.openCurriculumModal = function () {
+      renderCurriculumChipsInto("cm-chips-container");
+      openModal("curriculum-modal");
+    };
+
+    window.saveCurriculumModal = async function () {
+      closeModal("curriculum-modal");
+      renderRoadmap(false);
+      await saveUserDataToCloud();
+      showToast("🏫 우리 학교 편제표가 저장되고 로드맵 미개설 배지가 업데이트되었어요!");
+    };
+
+    // =========================================================================
+    // 8. Gemini API 맞춤형 6학기 로드맵 생성 (+ 고품질 폴백)
+    // =========================================================================
+    async function completeOnboardingAndGenerate() {
+      showLoader("루티가 나만의 3년 생기부 항로를 계산하고 있어요...", "7단계 설문과 우리 학교 편제표를 바탕으로 6학기 초상세 퀘스트를 설계 중이에요!");
+      animateLoaderBar();
+
+      try {
+        state.roadmap = await generateRoadmapWithGemini(state.profile);
+      } catch (err) {
+        state.roadmap = buildRichFallbackRoadmap(state.profile);
+      }
+
+      state.onboardingCompleted = true;
+      await saveUserDataToCloud();
+      hideLoader();
+      enterMainApp(true);
+      launchConfetti(85);
+      showToast(`🎉 ${state.profile.nickname}님만의 3년 생기부 항로가 완성되었습니다!`);
+    }
+
+    async function generateRoadmapWithGemini(p) {
+      const trackDesc = p.track === "change"
+        ? `진로 변경 연결 (${p.oldMajor}에서 ${p.targetMajor}로 변경, 기존 활동: ${p.pastActivity})`
+        : p.track === "enhance"
+          ? `생기부 심화·강화 (목표: ${p.targetMajor}, 기존 관심/활동: ${p.pastActivity})`
+          : `첫 로드맵 & 과목 선택 (목표: ${p.targetMajor}, 관심사: ${p.pastActivity})`;
+
+      const prompt = `
+당신은 대한민국 고교학점제 맞춤형 생기부 진로 내비게이터 '스쿨루트' AI입니다.
+[학생 프로필]
+- 학년: ${p.grade}, 내신: ${p.gpa}등급, 전략: ${p.strategy}, 선호 스타일: ${p.activityStyle}
+- 트랙: ${trackDesc}
+- 강점 과목: ${p.strongSubjects.join(", ")}, 목표 역량: ${p.targetCompetencies.join(", ")}
+- 우리 학교 개설 과목: ${p.schoolSubjects.join(", ")}
+
+위 학생을 위한 1학년 1학기~3학년 2학기(총 6학기) + 핵심 연결 전략(bridgeTitle, bridgeDesc)을 JSON으로 생성하세요.
+[규칙]
+1. 각 학기마다 구체적인 추천 과목 2~3개, 세특 심화 탐구 주제 2개(실행 힌트 포함, 절대 '~함/~임' 복붙 문장 금지), 창체 연계 활동 1개, 추천 심화 도서 1권, 핵심 역량 키워드 2~3개, 소크라테스식 꼬리 질문 2개, 그리고 활동 체크리스트 퀘스트 3개를 포함하세요.
+2. 추천 과목에는 학과에 정말 필요한 핵심 선택 과목을 제안하되, 학생의 학교 개설 과목에 없더라도 우회 전략(altStrategy)에 공동교육과정/대체 탐구 방법을 적어주세요.
+`;
+
+      const schema = {
+        type: "OBJECT",
+        properties: {
+          bridgeTitle: { type: "STRING" },
+          bridgeDesc: { type: "STRING" },
+          semesters: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                key: { type: "STRING" },
+                semester: { type: "STRING" },
+                title: { type: "STRING" },
+                subjects: { type: "ARRAY", items: { type: "STRING" } },
+                topics: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      title: { type: "STRING" },
+                      hint: { type: "STRING" }
+                    },
+                    required: ["title", "hint"]
+                  }
+                },
+                clubActivity: { type: "STRING" },
+                book: { type: "STRING" },
+                keywords: { type: "ARRAY", items: { type: "STRING" } },
+                questions: { type: "ARRAY", items: { type: "STRING" } },
+                altStrategy: { type: "STRING" },
+                quests: { type: "ARRAY", items: { type: "STRING" } }
+              },
+              required: ["key", "semester", "title", "subjects", "topics", "clubActivity", "book", "keywords", "questions", "altStrategy", "quests"]
+            }
+          }
+        },
+        required: ["bridgeTitle", "bridgeDesc", "semesters"]
+      };
+
+      const raw = await fetchGeminiWithBackoff({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: "application/json",
+          responseSchema: schema
+        }
+      });
+
+      const parsed = JSON.parse(raw);
+      const keys = ["sem1_1", "sem1_2", "sem2_1", "sem2_2", "sem3_1", "sem3_2"];
+      const labels = ["1학년 1학기", "1학년 2학기", "2학년 1학기", "2학년 2학기", "3학년 1학기", "3학년 2학기 (최종 목표)"];
+
+      const semesters = keys.map((k, idx) => {
+        const s = parsed.semesters[idx] || {};
+        const questsRaw = Array.isArray(s.quests) && s.quests.length ? s.quests.slice(0, 3) : ["추천 과목 핵심 개념 정리하기", "세특 탐구 주제 계획서 작성하기", "추천 심화 도서 읽고 독후 질문 만들기"];
+        return {
+          key: k,
+          semester: labels[idx],
+          title: s.title || `${p.targetMajor} ${idx + 1}단계 탐구`,
+          subjects: Array.isArray(s.subjects) && s.subjects.length ? s.subjects : ["확률과 통계", "사회문제 탐구"],
+          topics: Array.isArray(s.topics) && s.topics.length ? s.topics : [{ title: `${p.targetMajor} 기초 쟁점 탐구`, hint: "교과 개념과 실생활 사례를 연결해 분석해 보세요." }],
+          clubActivity: s.clubActivity || `${p.targetMajor} 관련 교내 동아리 협업 프로젝트`,
+          book: s.book || `${p.targetMajor} 입문 추천 도서`,
+          keywords: Array.isArray(s.keywords) && s.keywords.length ? s.keywords : ["탐구력", "융합사고"],
+          questions: Array.isArray(s.questions) && s.questions.length ? s.questions : ["이 주제가 우리 사회에 어떤 변화를 가져올까요?"],
+          altStrategy: s.altStrategy || "미개설 과목은 온라인 공동교육과정 또는 관련 교과 세특과 독서 활동으로 보완하세요.",
+          quests: questsRaw.map((text, qIdx) => ({ id: `${k}_q${qIdx}`, text, done: false }))
+        };
+      });
+
+      return {
+        track: p.track,
+        oldMajor: p.oldMajor,
+        targetMajor: p.targetMajor,
+        pastActivity: p.pastActivity,
+        bridgeTitle: parsed.bridgeTitle,
+        bridgeDesc: parsed.bridgeDesc,
+        semesters
+      };
+    }
+
+    function buildRichFallbackRoadmap(p) {
+      const m = p.targetMajor || "컴퓨터공학과";
+      const isChange = p.track === "change";
+      const oldM = p.oldMajor || "기존 진로";
+      const act = p.pastActivity || "기초 교과 탐구";
+
+      const bridgeTitle = isChange
+        ? `${oldM}의 분석력 ➔ ${m} 융합 역량`
+        : `${m} 핵심 전공적합성 & 심화 탐구 서사`;
+      const bridgeDesc = isChange
+        ? `기존 '${act}'에서 길러온 문제의식과 분석 역량을 버리지 않고, ${m} 분야의 실전 문제 해결 및 융합 프로젝트로 자연스럽게 확장합니다.`
+        : `${p.strongSubjects.join("·") || "주요 교과"} 강점과 '${p.activityStyle}' 성향을 결합해 1학년부터 3학년까지 깊이가 더해지는 입체적 생기부를 설계합니다.`;
+
+      const template = [
+        {
+          key: "sem1_1", semester: "1학년 1학기",
+          title: isChange ? `${oldM} 기초 탐구와 호기심 발견` : `${m} 기초 개념과 진로 탐색`,
+          subjects: ["통합사회", "통합과학"],
+          topics: [
+            { title: isChange ? `'${act}' 중심의 기초 자료 조사 및 구조화` : `${m} 분야의 사회적 역할과 기본 원리 조사`, hint: "신뢰할 수 있는 논문 요약이나 공공 통계를 표와 그래프로 정리해 보세요." },
+            { title: "교과서 속 핵심 개념을 실생활 이슈와 연결한 미니 보고서", hint: "단순 요약보다 '왜 이런 현상이 생겼을까?'라는 질문을 첫 문단에 담아보세요." }
+          ],
+          clubActivity: "진로 탐색 동아리에서 관심 분야 뉴스 스크랩 및 발표회 참여",
+          book: isChange ? `『${oldM}과 세상을 읽는 힘』 (입문 교양서)` : `『10대를 위한 ${m} 첫걸음』`,
+          keywords: ["호기심", "기초탐구력", "자료정리"],
+          questions: ["이 분야에서 내가 가장 해결해 보고 싶은 불편함이나 문제는 무엇인가요?", "기존 교과 수업 중 가장 흥미로웠던 단원은 무엇이었나요?"],
+          altStrategy: "1학년 공통과목은 성실한 수업 참여와 질문 중심의 세특 기록이 가장 중요합니다.",
+          quests: ["기초 탐구 주제 1가지 선정하기", "추천 입문 도서 읽고 인상 깊은 구절 기록하기", "교과 수업 중 질문 2가지 이상 만들어 보기"]
+        },
+        {
+          key: "sem1_2", semester: "1학년 2학기",
+          title: isChange ? `진로 확장 분기점: 새로운 관점의 발견` : `${m} 핵심 원리와 교과 융합 시작`,
+          subjects: ["공통수학", "정보"],
+          topics: [
+            { title: isChange ? `${oldM}의 주제를 ${m}의 도구와 시각으로 재해석하기` : `수학·정보 개념을 활용한 ${m} 기초 데이터 분석`, hint: "스프레드시트나 간단한 차트로 변화 추이를 시각화하면 설득력이 높아집니다." },
+            { title: "진로 특강 및 학과 탐색을 통한 세부 관심 분야 좁히기", hint: "막연한 학과명 대신 '내가 관심 있는 세부 키워드 2개'를 도출해 보세요." }
+          ],
+          clubActivity: "학급 자율활동에서 융합 주제 카드뉴스 또는 미니 설문조사 진행",
+          book: "『데이터 문해력』 또는 『생각을 넓히는 융합 독서』",
+          keywords: ["관점전환", "융합사고", "문제정의"],
+          questions: ["진로에 대한 생각이 깊어지거나 바뀐 구체적인 계기는 무엇인가요?", "두 가지 교과를 합쳐서 탐구한다면 어떤 새로운 관점이 나올까요?"],
+          altStrategy: "학교에 '정보' 과목이 없다면 수학 교과 세특에서 통계·그래프 분석 활동으로 대체해 보세요.",
+          quests: ["세부 관심 키워드 2개 확정하기", "교과 융합 미니 발표 자료 만들기", "2학년 선택 과목 편제표 최종 점검하기"]
+        },
+        {
+          key: "sem2_1", semester: "2학년 1학기",
+          title: `${m} 전공 기초 과목 & 실증 탐구`,
+          subjects: ["확률과 통계", "인공지능 기초", "경제"],
+          topics: [
+            { title: `공공데이터를 활용한 ${m} 관련 실증 통계 분석 보고서`, hint: "가설을 먼저 세우고 통계 수치로 검증하는 과정을 단계별로 보여주세요." },
+            { title: `${p.activityStyle}에 맞춘 전공 기초 개념 심화 실험/조사`, hint: "실패하거나 예상과 달랐던 결과를 분석하는 과정이 생기부에서 높은 평가를 받습니다." }
+          ],
+          clubActivity: `${m} 심화 동아리 팀 프로젝트 기획 및 역할 분담 주도`,
+          book: `『${m}의 미래를 바꾸는 핵심 트렌드』`,
+          keywords: ["전공적합성", "실증분석", "협업리더십"],
+          questions: ["내가 세운 가설이 실제 데이터와 다르다면 어떤 원인을 의심해 볼 수 있을까요?", "팀 프로젝트에서 내가 가장 잘 기여할 수 있는 강점은 무엇인가요?"],
+          altStrategy: "미개설 과목은 시도교육청 온라인 공동교육과정을 신청하거나, 관련 교과 세특의 심화 독서 탐구로 우회하세요.",
+          quests: ["확률·통계 기반 가설 검증 보고서 작성하기", "동아리 팀 프로젝트 중간 발표 진행하기", "전공 트렌드 도서 읽고 비판적 서평 쓰기"]
+        },
+        {
+          key: "sem2_2", semester: "2학년 2학기",
+          title: `심화 융합 프로젝트 & 윤리적 통찰`,
+          subjects: ["미적분", "데이터 과학", "사회문제 탐구"],
+          topics: [
+            { title: `${m} 분야의 사회적·윤리적 쟁점 분석 및 대안 제시`, hint: "찬반 양측의 근거를 균형 있게 정리한 뒤 본인만의 해결 기준을 세워보세요." },
+            { title: "1~2학년 탐구를 하나로 엮는 후속 심화 프로젝트 실행", hint: "이전 학기 보고서의 한계점을 보완하는 '확장 탐구' 구조가 가장 이상적입니다." }
+          ],
+          clubActivity: "교내 학술제·탐구 발표대회 참가 및 프로토타입/포스터 전시",
+          book: "『기술과 윤리, 더 나은 미래를 위한 질문』",
+          keywords: ["심화탐구", "윤리의식", "자기주도성"],
+          questions: ["이 기술이나 이론이 사회에 적용될 때 소외되는 사람은 없을까요?", "지난 학기 탐구에서 아쉬웠던 점을 이번 학기에 어떻게 개선할 수 있을까요?"],
+          altStrategy: "'데이터 과학' 등이 학교에 없다면 '미적분' 또는 '사회문제 탐구' 세특에서 정량적 분석 주제로 보완하세요.",
+          quests: ["이전 탐구의 한계를 보완한 후속 보고서 완성하기", "교내 학술제/발표대회 참가하기", "윤리적 쟁점 토론 메모 정리하기"]
+        },
+        {
+          key: "sem3_1", semester: "3학년 1학기",
+          title: `나만의 캡스톤 연구 & 진로 서사 완성`,
+          subjects: ["기하", "생명과학Ⅱ", "심리학"],
+          topics: [
+            { title: `${m} 핵심 문제를 해결하는 자기주도 캡스톤 심화 보고서`, hint: "1~3학년의 모든 키워드가 하나로 모이는 대표작을 완성해 보세요." },
+            { title: "지원 대학·학과 교육과정 분석 및 면접 예상 질문 정리", hint: "루티 AI와 함께 강점·약점 병렬 분석을 진행해 전략을 다듬으세요." }
+          ],
+          clubActivity: "후배 대상 진로 멘토링 또는 전공 세미나 발표 진행",
+          book: `『${m} 최신 학술 이슈 및 전공 입문서』`,
+          keywords: ["학업역량", "진로유기성", "문제해결력"],
+          questions: ["면접관이 '왜 이 학과여야 하는가?'라고 묻는다면 어떤 나만의 스토리로 답할까요?", "고교 3년 동안 가장 크게 성장했다고 느끼는 역량은 무엇인가요?"],
+          altStrategy: "3학년 진로선택과목이 미개설이라면 소인수 공동교육과정 또는 기존 이수 과목의 심화 연계 보고서로 완성도를 높이세요.",
+          quests: ["3년 서사를 묶는 캡스톤 보고서 마무리하기", "목표 학과 면접 예상 질문 5개 작성하기", "루티 AI에게 지원 전략 피드백 받기"]
+        },
+        {
+          key: "sem3_2", semester: "3학년 2학기 (최종 목표)",
+          title: `🏆 ${m} 최종 합격 & 진로 완성`,
+          subjects: ["진로활동", "자율활동"],
+          topics: [
+            { title: "학생부종합전형 모의 면접 및 생기부 기반 꼬리질문 대비", hint: "생기부에 적힌 모든 책과 탐구 용어를 내 언어로 쉽게 설명할 수 있어야 합니다." },
+            { title: "대학 입학 후 학업 계획 및 나만의 진로 로드맵 설계", hint: "합격 이후 어떤 연구와 도전을 이어갈지 구체적인 비전을 그려보세요." }
+          ],
+          clubActivity: "졸업 포트폴리오 정리 및 진로 성찰 에세이 작성",
+          book: "『대학에서 무엇을 배울 것인가』",
+          keywords: ["최종목표달성", "비전설계", "면접완성"],
+          questions: ["대학에 입학한 뒤 가장 먼저 도전해 보고 싶은 프로젝트는 무엇인가요?", "3년간의 여정을 한 문장으로 정의한다면 어떻게 표현하고 싶나요?"],
+          altStrategy: "모든 여정을 완주한 당신을 응원합니다! 루티가 면접 준비까지 함께할게요.",
+          quests: ["생기부 전체 흐름 최종 점검하기", "모의 면접 1분 자기소개 연습하기", "최종 목표 트로피 획득하기 🏆"]
+        }
+      ];
+
+      return {
+        track: p.track,
+        oldMajor: oldM,
+        targetMajor: m,
+        pastActivity: act,
+        bridgeTitle,
+        bridgeDesc,
+        semesters: template.map(s => ({
+          ...s,
+          quests: s.quests.map((text, idx) => ({ id: `${s.key}_q${idx}`, text, done: false }))
+        }))
+      };
+    }
+
+    // =========================================================================
+    // 9. 메인 앱 진입 및 6학기 S자 곡선 로드맵 렌더링
+    // =========================================================================
+    function enterMainApp(animate = false) {
+      showScreen("screen-main");
+      updateHeaderProfileUI();
+      renderMascotSvg("main-mascot", "happy");
+      renderRoadmap(animate);
+      renderCompetencyDashboard();
+      initChatUI();
+      updateTeacherDashboard();
+      if (window.innerWidth < 1024) switchMobileTab("map");
+    }
+
+    function updateHeaderProfileUI() {
+      const u = state.user || { displayName: state.profile.nickname, email: "", photoURL: "" };
+      const name = state.profile.nickname || u.displayName || "학생";
+      document.getElementById("hdr-user-name").textContent = name;
+      document.getElementById("dd-user-name").textContent = name;
+      document.getElementById("dd-user-email").textContent = u.email || "게스트 세션";
+
+      const img = document.getElementById("hdr-user-photo");
+      const init = document.getElementById("hdr-user-initial");
+      if (u.photoURL) {
+        img.src = u.photoURL;
+        img.classList.remove("hidden");
+        init.classList.add("hidden");
+      } else {
+        img.classList.add("hidden");
+        init.classList.remove("hidden");
+        init.textContent = name.charAt(0).toUpperCase();
+      }
+    }
+
+    function getCurrentSemesterKey() {
+      if (state.profile.grade === "예비고1" || state.profile.grade === "고1") return "sem1_1";
+      if (state.profile.grade === "고2") return "sem2_1";
+      return "sem3_1";
+    }
+
+    function getMissingSubjects(subjects = []) {
+      const commons = ["통합사회", "통합과학", "한국사", "공통수학", "공통국어", "진로활동", "자율활동"];
+      return subjects.filter(s => !commons.includes(s) && !state.profile.schoolSubjects.includes(s));
+    }
+
+    function renderRoadmap(animate = false) {
+      const rm = state.roadmap;
+      if (!rm) return;
+
+      // 상단 배지 업데이트
+      const trackLabels = { change: "🔄 진로 변경 연결", enhance: "🔥 생기부 심화·강화", start: "🧭 첫 로드맵 & 과목 선택" };
+      document.getElementById("badge-track").textContent = trackLabels[rm.track] || "🧭 맞춤 로드맵";
+      document.getElementById("badge-grade").textContent = state.profile.grade;
+      document.getElementById("badge-gpa").textContent = `내신 ${Number(state.profile.gpa).toFixed(1)}등급`;
+      document.getElementById("badge-school-count").textContent = `편제표 ${state.profile.schoolSubjects.length}과목`;
+
+      const titleEl = document.getElementById("summary-major-title");
+      if (rm.track === "change" && rm.oldMajor) {
+        titleEl.innerHTML = `
+          <span class="text-slate-400 line-through decoration-2">${escapeHtml(rm.oldMajor)}</span>
+          <span class="text-[#FFC800]">➔</span>
+          <span class="text-[#1899D6]">${escapeHtml(rm.targetMajor)}</span>
+        `;
+        document.getElementById("svg-branch-group").classList.remove("hidden");
+        document.getElementById("bridge-bar-label").textContent = "⚡ 진로 변경 공통 역량 브릿지 논리";
+      } else {
+        titleEl.innerHTML = `<span class="text-[#1899D6]">🏆 목표: ${escapeHtml(rm.targetMajor)}</span>`;
+        document.getElementById("svg-branch-group").classList.add("hidden");
+        document.getElementById("bridge-bar-label").textContent = "✨ 나만의 3년 생기부 핵심 전략";
+      }
+
+      document.getElementById("bridge-bar-text").textContent = `${rm.bridgeTitle} — ${rm.bridgeDesc}`;
+
+      if (animate) {
+        const path = document.getElementById("svg-main-path");
+        path.classList.remove("path-draw");
+        void path.offsetWidth;
+        path.classList.add("path-draw");
+      }
+
+      const layer = document.getElementById("roadmap-nodes-layer");
+      layer.innerHTML = "";
+
+      // 1) 진로 변경 트랙일 경우: 왼쪽 점선 끝 '기존 활동 밑거름' + 황금빛 '브릿지 노드' 표시
+      if (rm.track === "change") {
+        const gLeft = (MAP_COORDS.old_ghost.x / 600) * 100;
+        const gTop = (MAP_COORDS.old_ghost.y / 1120) * 100;
+        const ghost = document.createElement("div");
+        ghost.className = "absolute -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none select-none";
+        ghost.style.left = `${gLeft}%`;
+        ghost.style.top = `${gTop}%`;
+        ghost.innerHTML = `
+          <div class="w-11 h-11 mx-auto rounded-full bg-slate-200/90 border-2 border-dashed border-slate-400 flex items-center justify-center text-lg">🌱</div>
+          <div class="mt-1 px-2 py-1 rounded-xl bg-white/90 border border-slate-200 shadow-sm max-w-[125px]">
+            <p class="text-[10px] font-black text-slate-400">기존 진로 흔적</p>
+            <p class="text-[10px] font-bold text-slate-600 truncate">${escapeHtml(rm.oldMajor)}</p>
+            <p class="text-[9px] font-semibold text-amber-600">(소중한 밑거름)</p>
+          </div>
+        `;
+        layer.appendChild(ghost);
+
+        // 황금 브릿지 노드
+        const bLeft = (MAP_COORDS.bridge.x / 600) * 100;
+        const bTop = (MAP_COORDS.bridge.y / 1120) * 100;
+        const bridgeBtn = document.createElement("button");
+        bridgeBtn.type = "button";
+        bridgeBtn.onclick = () => showToast(`⚡ 브릿지 역량: ${rm.bridgeTitle}`);
+        bridgeBtn.className = `map-node-btn flex flex-col items-center ${animate ? "node-pop" : ""}`;
+        bridgeBtn.style.left = `${bLeft}%`;
+        bridgeBtn.style.top = `${bTop}%`;
+        bridgeBtn.innerHTML = `
+          <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-br from-[#FFC800] to-[#FF9600] border-2 border-b-[6px] border-[#D99B00] text-white text-2xl flex items-center justify-center font-black bridge-pulse">
+            ⚡
+          </div>
+          <div class="mt-1 px-2.5 py-1 rounded-2xl bg-amber-50/95 border-2 border-amber-300 shadow-sm text-center max-w-[175px]">
+            <p class="text-[10px] font-black text-amber-700">공통 역량 브릿지</p>
+            <p class="text-[11px] font-extrabold text-amber-950 leading-tight line-clamp-2">${escapeHtml(rm.bridgeTitle)}</p>
+          </div>
+        `;
+        layer.appendChild(bridgeBtn);
+      }
+
+      // 2) 6학기 메인 원판 노드 렌더링
+      const currentSemKey = getCurrentSemesterKey();
+      rm.semesters.forEach((sem, idx) => {
+        const coord = MAP_COORDS[sem.key];
+        if (!coord) return;
+
+        const leftPct = (coord.x / 600) * 100;
+        const topPct = (coord.y / 1120) * 100;
+
+        const doneCount = sem.quests.filter(q => q.done).length;
+        const totalQ = sem.quests.length;
+        const allDone = doneCount === totalQ && totalQ > 0;
+        const isCurrent = sem.key === currentSemKey;
+        const isFinal = sem.key === "sem3_2";
+        const missing = getMissingSubjects(sem.subjects);
+        const hasMissing = missing.length > 0;
+
+        let circleClass = "bg-[#1CB0F6] border-[#1899D6] text-white";
+        let icon = isFinal ? "🏆" : ["🌱", "🧭", "🔬", "🚀", "💎", "🏆"][idx];
+        let badgeBorder = "border-sky-200";
+
+        if (allDone) {
+          circleClass = "bg-[#58CC02] border-[#46A302] text-white";
+          icon = isFinal ? "🏆" : "✓";
+          badgeBorder = "border-emerald-300";
+        } else if (isFinal) {
+          circleClass = "bg-gradient-to-br from-[#CE82FF] to-[#A560E8] border-[#8B3FD6] text-white trophy-pulse";
+          badgeBorder = "border-purple-300";
+        } else if (isCurrent) {
+          circleClass = "bg-[#1CB0F6] border-[#1899D6] text-white current-sem-pulse";
+          badgeBorder = "border-[#1CB0F6]";
+        }
+
+        const starsHtml = [0, 1, 2].map(i => i < doneCount ? `<span class="text-[#FFC800]">★</span>` : `<span class="text-slate-300">★</span>`).join("");
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => openNodeModal(sem.key);
+        btn.className = `map-node-btn flex flex-col items-center group focus:outline-none ${animate ? "node-pop" : ""}`;
+        btn.style.left = `${leftPct}%`;
+        btn.style.top = `${topPct}%`;
+        if (animate) btn.style.animationDelay = `${idx * 85}ms`;
+
+        const sizeCls = isFinal ? "w-20 h-20 text-3xl" : "w-15 h-15 sm:w-16 sm:h-16 text-2xl";
+
+        btn.innerHTML = `
+          ${isCurrent ? `<span class="mb-1 px-2 py-0.5 rounded-full bg-[#1CB0F6] text-white text-[10px] font-black shadow animate-bounce">📍 현재 학기</span>` : ""}
+          <div class="relative ${sizeCls} rounded-full border-2 border-b-[6px] ${circleClass} flex items-center justify-center font-black shadow-md">
+            <span>${icon}</span>
+            ${hasMissing ? `<span title="학교 미개설 과목 우회 경로 포함" class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#FFC800] text-amber-950 text-[11px] font-black border-2 border-white flex items-center justify-center shadow">!</span>` : ""}
+          </div>
+          <div class="mt-1.5 px-2.5 py-1.5 rounded-2xl bg-white/95 border-2 ${badgeBorder} shadow-sm text-center min-w-[130px] max-w-[175px]">
+            <div class="flex items-center justify-between gap-1 text-[10px] font-black">
+              <span class="text-slate-500">${escapeHtml(sem.semester.replace(" (최종 목표)", ""))}</span>
+              <span class="tracking-tighter text-xs">${starsHtml}</span>
+            </div>
+            <p class="text-[11px] sm:text-xs font-extrabold text-slate-800 leading-tight mt-0.5 line-clamp-2">${escapeHtml(sem.title)}</p>
+            ${hasMissing ? `<p class="text-[9px] font-extrabold text-amber-600 mt-0.5">⚠️ 미개설 우회 경로</p>` : ""}
+          </div>
+        `;
+        layer.appendChild(btn);
+      });
+
+      updateGamificationStats();
+      renderCompetencyDashboard();
+      updateTeacherDashboard();
+    }
+
+    // =========================================================================
+    // 10. XP, 레벨, 4대 핵심 역량 대시보드 계산
+    // =========================================================================
+    function updateGamificationStats() {
+      if (!state.roadmap) return;
+      const allQuests = state.roadmap.semesters.flatMap(s => s.quests);
+      const done = allQuests.filter(q => q.done).length;
+      const total = allQuests.length || 1;
+      const pct = Math.round((done / total) * 100);
+      const level = Math.floor(state.xp / 90) + 1;
+
+      document.getElementById("hdr-level-pill").textContent = `Lv.${level} · ${state.xp} XP`;
+      document.getElementById("xp-level-label").textContent = `🏆 Lv.${level} · ${state.xp} XP`;
+      document.getElementById("quest-progress-text").textContent = `${pct}% (${done}/${total})`;
+      document.getElementById("quest-progress-bar").style.width = `${pct}%`;
+    }
+
+    function renderCompetencyDashboard() {
+      if (!state.roadmap) return;
+      const allQuests = state.roadmap.semesters.flatMap(s => s.quests);
+      const done = allQuests.filter(q => q.done).length;
+      const ratio = done / (allQuests.length || 1);
+
+      const scores = [
+        { name: "전공적합성", val: Math.min(100, Math.round(45 + ratio * 55)), color: "bg-[#1CB0F6]" },
+        { name: "탐구심화도", val: Math.min(100, Math.round(40 + ratio * 60)), color: "bg-[#58CC02]" },
+        { name: "진로유기성", val: Math.min(100, Math.round((state.roadmap.track === "change" ? 55 : 50) + ratio * 45)), color: "bg-[#FFC800]" },
+        { name: "자기주도성", val: Math.min(100, Math.round(42 + ratio * 58)), color: "bg-[#CE82FF]" }
+      ];
+
+      document.getElementById("competency-bars").innerHTML = scores.map(s => `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-black text-slate-700 mb-1.5">
+            <span>${s.name}</span>
+            <span>${s.val}점</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${s.color} rounded-full transition-all duration-500" style="width:${s.val}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 11. 초상세 학기 원판 모달 + 퀘스트 완료 (+30 XP & 클라우드 저장)
+    // =========================================================================
+    window.openNodeModal = function (semKey) {
+      const sem = state.roadmap?.semesters.find(s => s.key === semKey);
+      if (!sem) return;
+      state.selectedNodeKey = semKey;
+
+      renderNodeModalContent(sem);
+      openModal("node-modal");
+    };
+
+    function renderNodeModalContent(sem) {
+      const doneCount = sem.quests.filter(q => q.done).length;
+      document.getElementById("nm-semester").textContent = sem.semester;
+      document.getElementById("nm-title").textContent = sem.title;
+      document.getElementById("nm-stars").innerHTML = [0, 1, 2].map(i => i < doneCount ? "★" : "☆").join(" ");
+
+      const missing = getMissingSubjects(sem.subjects);
+      const subjectsHtml = sem.subjects.map(sub => {
+        const isMissing = missing.includes(sub);
+        return isMissing
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">⚠️ ${escapeHtml(sub)} <span class="text-[10px] bg-amber-500 text-white px-1.5 py-0.5 rounded-md">미개설 ➔ 우회</span></span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">✅ ${escapeHtml(sub)} <span class="text-[10px] opacity-75">개설</span></span>`;
+      }).join("");
+
+      const topicsHtml = sem.topics.map((t, i) => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="text-xs sm:text-sm font-black text-slate-800 mb-1">🔬 주제 ${i + 1}. ${escapeHtml(t.title)}</p>
+          <p class="text-xs font-semibold text-slate-600 leading-relaxed">💡 실행 힌트: ${escapeHtml(t.hint)}</p>
+        </div>
+      `).join("");
+
+      const keywordsHtml = sem.keywords.map(k => `<span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-xs font-black">#${escapeHtml(k)}</span>`).join("");
+
+      const questionsHtml = sem.questions.map(q => `
+        <li class="text-xs sm:text-sm font-bold text-purple-950 flex items-start gap-1.5">
+          <span>❓</span><span>${escapeHtml(q)}</span>
+        </li>
+      `).join("");
+
+      const questsHtml = sem.quests.map(q => `
+        <label class="flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer transition ${q.done ? "bg-emerald-50 border-[#58CC02]" : "bg-white border-slate-200 hover:border-sky-300"}">
+          <input type="checkbox" ${q.done ? "checked" : ""} onchange="toggleQuest('${sem.key}', '${q.id}')" class="w-5 h-5 accent-[#58CC02] rounded cursor-pointer shrink-0" />
+          <span class="flex-1 text-xs sm:text-sm font-extrabold ${q.done ? "line-through text-emerald-800" : "text-slate-700"}">${escapeHtml(q.text)}</span>
+          <span class="text-[11px] font-black px-2 py-0.5 rounded-lg ${q.done ? "bg-[#58CC02] text-white" : "bg-slate-100 text-slate-500"}">${q.done ? "완료!" : "+30 XP"}</span>
+        </label>
+      `).join("");
+
+      document.getElementById("nm-body").innerHTML = `
+        <!-- 1. 추천 선택 과목 -->
+        <div>
+          <p class="text-xs font-black text-slate-500 mb-2">📚 추천 선택 과목 (우리 학교 편제표 자동 대조)</p>
+          <div class="flex flex-wrap gap-1.5 mb-2">${subjectsHtml}</div>
+          ${missing.length > 0 ? `
+            <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs font-bold text-amber-900 leading-relaxed">
+              🔀 <strong>미개설 과목 우회 경로:</strong> ${escapeHtml(sem.altStrategy)}
+            </div>
+          ` : `
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+              ✅ 추천 과목이 모두 우리 학교 편제표에 개설되어 있어요! (${escapeHtml(sem.altStrategy)})
+            </div>
+          `}
+        </div>
+
+        <!-- 2. 세특 심화 탐구 주제 -->
+        <div>
+          <p class="text-xs font-black text-slate-500 mb-2">🔬 과목별 세특 심화 탐구 주제 (대필 금지 · 자기주도 설계)</p>
+          <div class="space-y-2.5">${topicsHtml}</div>
+        </div>
+
+        <!-- 3. 창체 연계 활동 & 추천 심화 도서 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200">
+            <p class="text-xs font-black text-sky-800 mb-1">🎨 창체·동아리 연계 활동</p>
+            <p class="text-xs font-semibold text-slate-700 leading-relaxed">${escapeHtml(sem.clubActivity)}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
+            <p class="text-xs font-black text-amber-800 mb-1">📖 추천 심화 도서</p>
+            <p class="text-xs font-semibold text-slate-700 leading-relaxed">${escapeHtml(sem.book)}</p>
+          </div>
+        </div>
+
+        <!-- 4. 핵심 역량 키워드 & 소크라테스식 꼬리 질문 -->
+        <div class="p-4 rounded-2xl bg-purple-50/70 border-2 border-purple-200 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-black text-purple-800 mr-1">🏷️ 핵심 역량:</span>
+            ${keywordsHtml}
+          </div>
+          <div class="pt-2 border-t border-purple-200/70">
+            <p class="text-xs font-black text-purple-800 mb-1.5">💭 스스로 생각하는 꼬리 질문 (소크라테스식 문답)</p>
+            <ul class="space-y-1.5">${questionsHtml}</ul>
+          </div>
+        </div>
+
+        <!-- 5. 게이미피케이션 활동 퀘스트 체크리스트 -->
+        <div>
+          <p class="text-xs font-black text-slate-500 mb-2">✅ 이 학기 활동 퀘스트 (체크할 때마다 +30 XP &amp; 별점 획득!)</p>
+          <div class="space-y-2">${questsHtml}</div>
+        </div>
+      `;
+    }
+
+    window.toggleQuest = async function (semKey, questId) {
+      const sem = state.roadmap?.semesters.find(s => s.key === semKey);
+      if (!sem) return;
+      const q = sem.quests.find(item => item.id === questId);
+      if (!q) return;
+
+      q.done = !q.done;
+      if (q.done) {
+        state.xp += 30;
+        launchConfetti(40);
+        renderMascotSvg("main-mascot", "excited");
+        showToast("🎉 퀘스트 완료! +30 XP와 역량 점수가 올랐어요!");
+        setTimeout(() => renderMascotSvg("main-mascot", "happy"), 2000);
+      } else {
+        state.xp = Math.max(0, state.xp - 30);
+      }
+
+      renderNodeModalContent(sem);
+      renderRoadmap(false);
+      await saveUserDataToCloud();
+    };
+
+    window.speakCurrentNode = function () {
+      const sem = state.roadmap?.semesters.find(s => s.key === state.selectedNodeKey);
+      if (!sem) return;
+      speakText(`${sem.semester}, ${sem.title}. 추천 과목은 ${sem.subjects.join(", ")} 입니다. 추천 도서는 ${sem.book} 입니다.`);
+    };
+
+    window.askAiAboutCurrentNode = function () {
+      const sem = state.roadmap?.semesters.find(s => s.key === state.selectedNodeKey);
+      if (!sem) return;
+      closeModal("node-modal");
+      if (window.innerWidth < 1024) switchMobileTab("chat");
+      sendQuickPrompt(`${sem.semester} '${sem.title}' 단계에서 세특 탐구를 남들과 차별화하는 구체적인 아이디어를 알려주세요!`);
+    };
+
+    // =========================================================================
+    // 12. 진로 변경 (경로 재탐색 Rerouting)
+    // =========================================================================
+    window.openRerouteModal = function () {
+      document.getElementById("rr-old-major").value = state.profile.targetMajor;
+      document.getElementById("rr-past-activity").value = state.profile.pastActivity || `${state.profile.targetMajor} 관련 교과 탐구`;
+      document.getElementById("rr-new-major").value = "";
+      openModal("reroute-modal");
+    };
+
+    window.executeRerouting = async function () {
+      const oldM = document.getElementById("rr-old-major").value.trim();
+      const pastA = document.getElementById("rr-past-activity").value.trim();
+      const newM = document.getElementById("rr-new-major").value.trim();
+      if (!newM) {
+        showToast("새롭게 변경된 희망 학과를 입력해 주세요!");
+        return;
+      }
+
+      closeModal("reroute-modal");
+      showLoader("🔀 새로운 진로 갈래길을 연결하고 있어요...", `${oldM}의 활동을 소중한 밑거름으로 삼아 ${newM} 브릿지 경로를 계산 중입니다!`);
+      animateLoaderBar();
+
+      state.profile.track = "change";
+      state.profile.oldMajor = oldM || state.profile.targetMajor;
+      state.profile.pastActivity = pastA || state.profile.pastActivity;
+      state.profile.targetMajor = newM;
+
+      try {
+        state.roadmap = await generateRoadmapWithGemini(state.profile);
+      } catch (e) {
+        state.roadmap = buildRichFallbackRoadmap(state.profile);
+      }
+
+      await saveUserDataToCloud();
+      hideLoader();
+      renderRoadmap(true);
+      launchConfetti(80);
+      showToast(`✨ [${state.profile.oldMajor} ➔ ${newM}] 황금빛 갈래길 브릿지가 열렸어요!`);
+    };
+
+    // =========================================================================
+    // 13. 루티 AI 채팅 (1차 클라이언트 필터링 + 4단계 구조화 Gemini 응답)
+    // =========================================================================
+    function initChatUI() {
+      const box = document.getElementById("chat-messages");
+      box.innerHTML = `
+        <div class="bg-white border-2 border-sky-200 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-black text-[#1899D6]">🧭 루티 AI 진로 선생님</span>
+            <button onclick="speakText('안녕하세요! 스쿨루트 진로 선생님 루티입니다. 과목 선택이나 세특 주제가 고민될 때 언제든 물어보세요.')" class="text-[11px] font-bold text-slate-400 hover:text-sky-600">🔊 듣기</button>
+          </div>
+          <p class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
+            안녕하세요, <strong>${escapeHtml(state.profile.nickname)}</strong>님! 😊<br/>
+            세특 주제 구체화, 미개설 과목 우회, 상향 지원 전략 등 무엇이든 물어보세요.
+            <span class="block mt-1 text-[11px] text-slate-400">※ 생기부 대필(복붙 문장) 요청은 1차 차단되며, 4단계 가이드로 안내해 드려요.</span>
+          </p>
+        </div>
+      `;
+
+      // 클라우드에 저장된 이전 대화 복원
+      state.chatHistory.forEach(item => {
+        if (item.role === "user") appendUserBubble(item.text);
+        else if (item.role === "warning") appendWarningCard(item.data);
+        else if (item.role === "ai") appendStructuredAiCard(item.data);
+      });
+    }
+
+    window.sendQuickPrompt = function (text) {
+      document.getElementById("chat-input").value = text;
+      handleChatSubmit(new Event("submit"));
+    };
+
+    window.handleChatSubmit = async function (e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById("chat-input");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+
+      appendUserBubble(text);
+      state.chatHistory.push({ role: "user", text });
+
+      // 1차 클라이언트 필터링
+      const filter = runClientFilter(text);
+      if (filter.blocked) {
+        renderMascotSvg("main-mascot", "warning");
+        appendWarningCard(filter);
+        state.chatHistory.push({ role: "warning", data: filter });
+        logSecurityAlert(filter.type, text);
+        if (state.autoTTS) speakText(filter.voiceText);
+        await saveUserDataToCloud();
+        setTimeout(() => renderMascotSvg("main-mascot", "happy"), 3000);
+        return;
+      }
+
+      const loadingId = appendLoadingBubble();
+      renderMascotSvg("main-mascot", "thinking");
+
+      let structured;
+      try {
+        structured = await callGeminiChat(text);
+      } catch (err) {
+        structured = buildFallbackChat(text);
+      }
+
+      removeEl(loadingId);
+      appendStructuredAiCard(structured);
+      state.chatHistory.push({ role: "ai", data: structured });
+      renderMascotSvg("main-mascot", "happy");
+      if (state.autoTTS) speakText(`${structured.bridge} ${structured.questions?.[0] || ""}`);
+      await saveUserDataToCloud();
+    };
+
+    function runClientFilter(text) {
+      const lower = text.toLowerCase();
+      for (const w of PROFANITY_KEYWORDS) {
+        if (lower.includes(w)) {
+          return {
+            blocked: true,
+            type: "부적절한 언어",
+            badge: "[경고: 부적절한 언어]",
+            title: "바른 말을 사용해 주세요!",
+            desc: "거친 표현이 감지되어 AI 호출이 중단되었으며, 교사 대시보드에 안전 알림이 기록되었습니다.",
+            guide: "고민되는 과목이나 활동 주제를 편하게 적어주시면 루티가 친절하게 도와드릴게요!",
+            voiceText: "경고, 부적절한 언어가 감지되었습니다. 바른 말을 사용해 주세요."
+          };
+        }
+      }
+      for (const w of GHOSTWRITING_KEYWORDS) {
+        if (lower.includes(w)) {
+          return {
+            blocked: true,
+            type: "세특 대필 요구",
+            badge: "[경고: 세특 대필 요구]",
+            title: "복사·붙여넣기용 세특 문장은 대필해 드릴 수 없어요!",
+            desc: "완성된 생기부 문장 생성은 규칙상 1차 차단되었으며 교사 대시보드에 기록되었습니다.",
+            guide: `대신 '${state.profile.targetMajor}'와 연결할 수 있는 나만의 탐구 주제를 함께 브레인스토밍해 볼까요?`,
+            voiceText: "경고, 세특 대필 요구가 차단되었습니다. 대신 탐구 아이디어를 함께 고민해 봐요."
+          };
+        }
+      }
+      return { blocked: false };
+    }
+
+    function logSecurityAlert(type, inputText) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const ts = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      state.alertLogs.unshift({
+        id: Date.now(),
+        timestamp: ts,
+        type,
+        input: inputText,
+        action: "1차 클라이언트 필터링으로 AI API 호출 즉시 차단"
+      });
+      updateTeacherDashboard();
+      showToast(`🚨 [${type}] 차단 완료 · 교사 대시보드에 기록되었습니다.`);
+    }
+
+    async function callGeminiChat(userText) {
+      const p = state.profile;
+      const sys = `
+당신은 대한민국 고교학점제 맞춤형 생기부 진로 내비게이터 '스쿨루트'의 AI 진로 선생님 '루티'입니다.
+[학생] 학년: ${p.grade}, 내신: ${p.gpa}등급, 목표: ${p.targetMajor}, 트랙: ${p.track}, 학교 개설 과목: ${p.schoolSubjects.join(", ")}.
+[필수 규칙]
+1. 절대 생기부에 복붙할 완성형 문장('~함/~임')을 쓰지 말 것.
+2. 상향 지원 질문 시 내신만으로 합불을 단정 짓지 말고 '강점과 약점을 병렬적으로' 전략 제시할 것.
+3. 추천 과목이 학교 개설 과목에 없다면 "(미개설 ➔ 공동교육과정/대체 탐구 권장)" 표시할 것.
+4. 반드시 JSON 스키마(bridge, subjects, topics, questions)로 간결하게 답할 것.
+`;
+      const schema = {
+        type: "OBJECT",
+        properties: {
+          bridge: { type: "STRING" },
+          subjects: { type: "ARRAY", items: { type: "STRING" } },
+          topics: { type: "ARRAY", items: { type: "STRING" } },
+          questions: { type: "ARRAY", items: { type: "STRING" } }
+        },
+        required: ["bridge", "subjects", "topics", "questions"]
+      };
+
+      const raw = await fetchGeminiWithBackoff({
+        contents: [{ parts: [{ text: userText }] }],
+        systemInstruction: { parts: [{ text: sys }] },
+        generationConfig: {
+          temperature: 0.25,
+          topP: 0.8,
+          responseMimeType: "application/json",
+          responseSchema: schema
+        }
+      });
+      return JSON.parse(raw);
+    }
+
+    function buildFallbackChat(text) {
+      const p = state.profile;
+      if (text.includes("상향") || text.includes("내신")) {
+        return {
+          bridge: `[강점·약점 병렬 분석] 현재 내신(${p.gpa}등급)만으로 합불을 단정 지을 수는 없어요! 강점은 '${p.targetMajor}'를 향한 명확한 탐구 서사와 '${p.strongSubjects.join("·")}' 역량이며, 약점은 정량적 내신 경쟁력이므로 심화 세특과 후속 확장 보고서로 보완하는 전략이 효과적입니다.`,
+          subjects: ["확률과 통계", "미적분", "데이터 과학 (미개설 시 공동교육과정/독서 우회)"],
+          topics: [
+            `[예시 1] ${p.targetMajor}의 핵심 이론을 공공데이터로 직접 검증하는 심화 탐구 보고서`,
+            `[예시 2] 기존 관심 주제('${p.pastActivity}')의 한계를 개선하는 후속 프로젝트`
+          ],
+          questions: ["다른 지원자와 차별화되는 나만의 융합 강점은 무엇이라고 생각하나요?"]
+        };
+      }
+      return {
+        bridge: `${p.targetMajor} 진로에서 '${p.targetCompetencies.join("·")}' 역량을 보여주기 위해, 단순 조사보다 '가설 설정 → 검증 → 한계 성찰' 구조로 탐구를 설계해 보세요!`,
+        subjects: ["확률과 통계", "인공지능 기초", "사회문제 탐구"],
+        topics: [
+          `[예시 1] '${p.targetMajor}' 최신 사회 이슈를 교과 개념과 연결해 해결책을 제안하는 발표`,
+          `[예시 2] '${p.activityStyle}' 성향을 살린 소규모 실증 실험 및 결과 분석 보고서`
+        ],
+        questions: ["이 주제에서 가장 먼저 검증해 보고 싶은 나만의 질문 하나는 무엇인가요?"]
+      };
+    }
+
+    async function fetchGeminiWithBackoff(payload, retries = 2) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+      let delay = 1000;
+      for (let i = 0; i <= retries; i++) {
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!txt) throw new Error("Empty");
+          return txt;
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    function appendUserBubble(text) {
+      const box = document.getElementById("chat-messages");
+      const div = document.createElement("div");
+      div.className = "flex justify-end";
+      div.innerHTML = `<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-[#1CB0F6] text-white text-xs sm:text-sm font-bold shadow-sm">${escapeHtml(text)}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendWarningCard(info) {
+      const box = document.getElementById("chat-messages");
+      const div = document.createElement("div");
+      div.className = "bg-rose-50 border-2 border-rose-300 border-b-4 rounded-2xl p-3.5 shadow-sm";
+      div.innerHTML = `
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-black px-2 py-0.5 rounded-lg bg-[#FF4B4B] text-white">${escapeHtml(info.badge)}</span>
+          <span class="text-[10px] font-extrabold text-rose-500">교사 대시보드 기록됨</span>
+        </div>
+        <p class="text-xs sm:text-sm font-black text-rose-900 mb-1">${escapeHtml(info.title)}</p>
+        <p class="text-xs font-semibold text-rose-800 mb-2">${escapeHtml(info.desc)}</p>
+        <div class="p-2.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-slate-700">💡 ${escapeHtml(info.guide)}</div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendLoadingBubble() {
+      const id = "load_" + Date.now();
+      const box = document.getElementById("chat-messages");
+      const div = document.createElement("div");
+      div.id = id;
+      div.className = "flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 w-fit";
+      div.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-[#1CB0F6] animate-bounce"></span>
+        <span class="w-2 h-2 rounded-full bg-[#CE82FF] animate-bounce" style="animation-delay:.15s"></span>
+        <span class="w-2 h-2 rounded-full bg-[#58CC02] animate-bounce" style="animation-delay:.3s"></span>
+        <span class="text-xs font-bold text-slate-500">루티가 분석 중이에요...</span>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return id;
+    }
+
+    function appendStructuredAiCard(data) {
+      const box = document.getElementById("chat-messages");
+      const div = document.createElement("div");
+      div.className = "bg-white border-2 border-slate-200 border-b-4 rounded-2xl p-3.5 shadow-sm space-y-2.5";
+      const safeSpeech = `${data.bridge}. 추천 과목은 ${(data.subjects || []).join(", ")} 입니다.`.replace(/'/g, "").replace(/"/g, "");
+
+      div.innerHTML = `
+        <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+          <span class="text-xs font-black text-[#1899D6]">🧭 루티 4단계 맞춤 가이드</span>
+          <button onclick="speakText('${safeSpeech}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-600 text-[11px] font-extrabold">🔊 읽어주기</button>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+          <p class="text-[11px] font-black text-amber-800 mb-0.5">1️⃣ 공통·핵심 역량</p>
+          <p class="text-xs font-semibold text-amber-950 leading-relaxed">${escapeHtml(data.bridge)}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200">
+          <p class="text-[11px] font-black text-sky-800 mb-1">2️⃣ 추천 연계 과목</p>
+          <div class="flex flex-wrap gap-1">${(data.subjects || []).map(s => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-white border border-sky-200 text-sky-800">${escapeHtml(s)}</span>`).join("")}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+          <p class="text-[11px] font-black text-emerald-800 mb-1">3️⃣ 구체적 탐구 주제 예시</p>
+          <ul class="space-y-1">${(data.topics || []).map(t => `<li class="text-xs font-semibold text-slate-700">• ${escapeHtml(t)}</li>`).join("")}</ul>
+        </div>
+        <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+          <p class="text-[11px] font-black text-purple-800 mb-1">4️⃣ 스스로 생각하는 꼬리 질문</p>
+          <ul class="space-y-1">${(data.questions || []).map(q => `<li class="text-xs font-bold text-purple-900">❓ ${escapeHtml(q)}</li>`).join("")}</ul>
+        </div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // =========================================================================
+    // 14. 교사 대시보드
+    // =========================================================================
+    function updateTeacherDashboard() {
+      if (!state.roadmap) return;
+      const rm = state.roadmap;
+      const allQ = rm.semesters.flatMap(s => s.quests);
+      const done = allQ.filter(q => q.done).length;
+      const pct = Math.round((done / (allQ.length || 1)) * 100);
+      const level = Math.floor(state.xp / 90) + 1;
+
+      document.getElementById("td-student-name").textContent = `${state.profile.nickname} (${state.profile.grade})`;
+      document.getElementById("td-student-meta").textContent = `내신 ${Number(state.profile.gpa).toFixed(1)}등급 · ${state.profile.strategy}`;
+      document.getElementById("td-transition").textContent = rm.track === "change" ? `${rm.oldMajor} ➔ ${rm.targetMajor}` : rm.targetMajor;
+      document.getElementById("td-track-label").textContent = rm.track === "change" ? "진로 변경 연결 트랙" : rm.track === "enhance" ? "생기부 심화 트랙" : "첫 로드맵 트랙";
+      document.getElementById("td-completion").textContent = `${pct}% (${done}/${allQ.length})`;
+      document.getElementById("td-xp").textContent = `Lv.${level} · ${state.xp} XP`;
+      document.getElementById("td-alert-count").textContent = `${state.alertLogs.length}건`;
+      document.getElementById("teacher-memo").value = state.teacherMemo || "";
+
+      const badge = document.getElementById("teacher-alert-badge");
+      badge.textContent = state.alertLogs.length;
+      badge.classList.toggle("hidden", state.alertLogs.length === 0);
+
+      document.getElementById("td-bridge-box").innerHTML = `
+        <p class="font-black text-amber-800 mb-1">✨ ${escapeHtml(rm.bridgeTitle)}</p>
+        <p class="font-semibold">${escapeHtml(rm.bridgeDesc)}</p>
+      `;
+
+      const missingAll = [...new Set(rm.semesters.flatMap(s => getMissingSubjects(s.subjects)))];
+      document.getElementById("td-missing-subjects").innerHTML = missingAll.length > 0
+        ? `<div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900">🏫 학교 미개설 권장 과목: <span class="text-amber-700 font-black">${missingAll.join(", ")}</span><br/><span class="text-[11px] font-semibold">→ 공동교육과정 및 대체 독서 탐구 우회 경로 안내 중</span></div>`
+        : `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">✅ 모든 추천 과목이 학교 편제표에 개설되어 있습니다.</div>`;
+
+      const listEl = document.getElementById("teacher-alert-list");
+      listEl.innerHTML = state.alertLogs.length === 0
+        ? `<div class="p-6 text-center text-xs font-bold text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">감지된 대필·비속어 경고 알림이 없습니다 ✅</div>`
+        : state.alertLogs.map(log => `
+          <div class="p-3.5 rounded-2xl bg-rose-50/70 border-2 border-rose-200">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-black px-2 py-0.5 rounded-lg bg-[#FF4B4B] text-white">🚨 ${escapeHtml(log.type)}</span>
+              <span class="text-[11px] font-extrabold text-slate-500">🕒 ${escapeHtml(log.timestamp)}</span>
+            </div>
+            <p class="text-xs font-bold text-slate-800 bg-white px-3 py-2 rounded-xl border border-rose-100 mb-1">"${escapeHtml(log.input)}"</p>
+            <p class="text-[11px] font-extrabold text-rose-700">↳ ${escapeHtml(log.action)}</p>
+          </div>
+        `).join("");
+    }
+
+    window.clearAlertLogs = async function () {
+      state.alertLogs = [];
+      updateTeacherDashboard();
+      await saveUserDataToCloud();
+      showToast("경고 알림 로그를 초기화했습니다.");
+    };
+
+    window.saveTeacherMemo = async function () {
+      state.teacherMemo = document.getElementById("teacher-memo").value.trim();
+      await saveUserDataToCloud();
+      showToast("🔒 교사 상담 메모가 클라우드에 저장되었습니다.");
+    };
+
+    // =========================================================================
+    // 15. UI 유틸리티 (마스코트 SVG, 화면 전환, 접근성, 컨페티, 토스트)
+    // =========================================================================
+    function renderMascotSvg(targetId, mood = "happy") {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      let ring = "#58CC02", face = "";
+      if (mood === "happy") {
+        face = `<circle cx="38" cy="46" r="4.5" fill="#1E293B"/><circle cx="62" cy="46" r="4.5" fill="#1E293B"/><circle cx="39.5" cy="44.5" r="1.5" fill="#fff"/><circle cx="63.5" cy="44.5" r="1.5" fill="#fff"/><path d="M 41 58 Q 50 67 59 58" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" fill="none"/><ellipse cx="30" cy="54" rx="4.5" ry="2.5" fill="#FDA4AF" opacity="0.7"/><ellipse cx="70" cy="54" rx="4.5" ry="2.5" fill="#FDA4AF" opacity="0.7"/>`;
+      } else if (mood === "excited") {
+        ring = "#FFC800";
+        face = `<path d="M 33 47 Q 38 41 43 47" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M 57 47 Q 62 41 67 47" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M 40 56 Q 50 69 60 56 Z" fill="#FF4B4B" stroke="#1E293B" stroke-width="2.5"/>`;
+      } else if (mood === "warning") {
+        ring = "#FF4B4B";
+        face = `<line x1="33" y1="41" x2="43" y2="44" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/><line x1="67" y1="41" x2="57" y2="44" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="48" r="4" fill="#1E293B"/><circle cx="62" cy="48" r="4" fill="#1E293B"/><path d="M 43 62 Q 50 56 57 62" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+      } else {
+        ring = "#1CB0F6";
+        face = `<circle cx="38" cy="45" r="4" fill="#1E293B"/><circle cx="62" cy="45" r="4" fill="#1E293B"/><line x1="44" y1="60" x2="56" y2="58" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>`;
+      }
+      el.innerHTML = `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <circle cx="50" cy="11" r="6" stroke="${ring}" stroke-width="4" fill="none"/>
+          <circle cx="50" cy="54" r="38" fill="${ring}"/>
+          <circle cx="50" cy="52" r="32" fill="#FFFFFF"/>
+          <polygon points="50,22 46,31 54,31" fill="#FF4B4B"/>
+          <polygon points="50,82 46,73 54,73" fill="#CBD5E1"/>
+          ${face}
+        </svg>
+      `;
+    }
+
+    window.mascotCheer = function () {
+      const msgs = [
+        "오늘 퀘스트 하나만 체크해도 내일의 생기부가 훨씬 단단해질 거예요! 💚",
+        "진로가 바뀌어도 괜찮아요! 기존 활동에서 빛나는 연결고리를 찾으면 돼요 ✨",
+        "학교에 없는 과목도 우회 경로가 있으니 절대 포기하지 마세요! 🧭"
+      ];
+      document.getElementById("mascot-speech").textContent = `"${msgs[Math.floor(Math.random() * msgs.length)]}"`;
+      renderMascotSvg("main-mascot", "excited");
+      launchConfetti(30);
+      setTimeout(() => renderMascotSvg("main-mascot", "happy"), 2000);
+    };
+
+    function showScreen(id) {
+      ["screen-auth", "screen-onboarding", "screen-main"].forEach(s => {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    window.switchAppMode = function (mode) {
+      state.appMode = mode;
+      document.getElementById("view-student").classList.toggle("hidden", mode !== "student");
+      document.getElementById("view-teacher").classList.toggle("hidden", mode !== "teacher");
+      document.getElementById("mobile-bottom-nav").classList.toggle("hidden", mode !== "student");
+
+      const bs = document.getElementById("tab-student-btn");
+      const bt = document.getElementById("tab-teacher-btn");
+      if (mode === "student") {
+        bs.className = "px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-[#1CB0F6] text-white shadow-sm";
+        bt.className = "px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 hover:text-slate-800 relative";
+      } else {
+        bt.className = "px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-slate-800 text-white shadow-sm relative";
+        bs.className = "px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 hover:text-slate-800";
+        updateTeacherDashboard();
+      }
+    };
+
+    window.switchMobileTab = function (tab) {
+      state.mobileTab = tab;
+      const map = document.getElementById("pane-map");
+      const stats = document.getElementById("pane-stats");
+      const chat = document.getElementById("pane-chat");
+
+      map.classList.toggle("hidden", tab !== "map");
+      stats.classList.toggle("hidden", tab !== "stats");
+      chat.classList.toggle("hidden", tab !== "chat");
+      if (tab === "chat") chat.classList.add("flex");
+
+      ["map", "stats", "chat"].forEach(t => {
+        const b = document.getElementById(`mnav-${t}`);
+        if (t === tab) b.className = "flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[#1899D6] bg-sky-50 font-black text-xs";
+        else b.className = "flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-slate-500 font-bold text-xs";
+      });
+    };
+
+    window.toggleProfileMenu = function () {
+      document.getElementById("profile-dropdown").classList.toggle("hidden");
+    };
+
+    window.toggleLargeFont = function () {
+      state.largeFont = !state.largeFont;
+      document.body.classList.toggle("large-font", state.largeFont);
+      showToast(state.largeFont ? "🔍 큰 글씨 모드가 켜졌습니다." : "기본 글씨 크기로 돌아왔습니다.");
+    };
+
+    window.toggleAutoTTS = function () {
+      state.autoTTS = !state.autoTTS;
+      document.getElementById("tts-icon").textContent = state.autoTTS ? "🔊" : "🔇";
+      showToast(state.autoTTS ? "🔊 자동 음성 듣기(TTS)가 켜졌습니다." : "🔇 자동 음성 듣기를 껐습니다.");
+      if (state.autoTTS) speakText("스쿨루트 음성 안내가 켜졌습니다.");
+    };
+
+    window.speakText = function (text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR";
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    };
+
+    window.openModal = id => document.getElementById(id).classList.remove("hidden");
+    window.closeModal = id => document.getElementById(id).classList.add("hidden");
+    function removeEl(id) { const el = document.getElementById(id); if (el) el.remove(); }
+
+    function showLoader(title, sub) {
+      document.getElementById("loader-title").textContent = title;
+      document.getElementById("loader-sub").textContent = sub;
+      document.getElementById("loader-bar").style.width = "20%";
+      renderMascotSvg("loader-mascot", "thinking");
+      document.getElementById("global-loader").classList.remove("hidden");
+    }
+    function animateLoaderBar() {
+      setTimeout(() => { document.getElementById("loader-bar").style.width = "65%"; }, 350);
+      setTimeout(() => { document.getElementById("loader-bar").style.width = "92%"; }, 1100);
+    }
+    function hideLoader() {
+      document.getElementById("loader-bar").style.width = "100%";
+      setTimeout(() => document.getElementById("global-loader").classList.add("hidden"), 220);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      document.getElementById("toast-msg").textContent = msg;
+      box.classList.remove("opacity-0", "translate-y-2");
+      box.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add("opacity-0", "translate-y-2");
+        box.classList.remove("opacity-100", "translate-y-0");
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // 컨페티 파티클
+    const particles = [];
+    let confettiRunning = false;
+    function launchConfetti(count = 45) {
+      const canvas = document.getElementById("confetti-canvas");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#58CC02", "#1CB0F6", "#FFC800", "#CE82FF", "#FF4B4B"];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: canvas.width * (0.2 + Math.random() * 0.6),
+          y: canvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 1.2) * 14,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        requestAnimationFrame(tickConfetti);
+      }
+    }
+    function tickConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.42; p.rot += p.vRot; p.life -= 0.015;
+        if (p.life <= 0 || p.y > canvas.height + 20) { particles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      if (particles.length > 0) requestAnimationFrame(tickConfetti);
+      else { confettiRunning = false; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    }
+
+    // =========================================================================
+    // 16. 초기 부팅 (자동 세션 복원 확인)
+    // =========================================================================
+    window.onload = function () {
+      renderMascotSvg("auth-mascot", "happy");
+
+      // 이미 인증된 Google 세션이 있고 클라우드 데이터가 있으면 자동 복원
+      if (auth) {
+        onAuthStateChanged(auth, async (fbUser) => {
+          if (fbUser && !fbUser.isAnonymous && !state.user) {
+            await finalizeLogin({
+              uid: fbUser.uid,
+              email: fbUser.email || "",
+              displayName: fbUser.displayName || "학생",
+              photoURL: fbUser.photoURL || ""
+            });
+          }
+        });
+      }
+    };
+  </script>
+</body>
+</html>
